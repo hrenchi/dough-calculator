@@ -255,18 +255,6 @@ dialog.sheet.tm-dlg { width: min(620px, calc(100vw - 24px)); }
 .tm-row.is-done .tm-ringbtn { background: var(--crust); color: var(--crust-ink); }
 .tm-row.is-done .tm-ring { display: none; }
 .tm-row.is-done .tm-ringbtn:disabled { background: var(--panel); color: var(--muted); }
-.tm-add { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; background: color-mix(in srgb, var(--field) 45%, var(--panel)); }
-.tm-list:not(:empty) + .tm-add { margin-top: 6px; }
-.tm-custom { display: flex; align-items: center; gap: 8px; }
-.tm-field { display: flex; align-items: baseline; gap: 4px; flex: 1; min-width: 0; height: 52px; padding: 0 12px; border-radius: 14px; background: var(--field); border: 1px solid transparent; }
-.tm-field:focus-within { border-color: var(--crust); }
-.tm-field input { flex: 1; min-width: 0; width: 100%; height: 100%; border: 0; background: none; color: var(--text); font: inherit; font-size: 22px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; outline: none; -moz-appearance: textfield; appearance: textfield; }
-.tm-field input::-webkit-inner-spin-button, .tm-field input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.tm-field input::placeholder { color: var(--faint); }
-.tm-field small { color: var(--muted); font-size: 13px; font-weight: 600; }
-.tm-colon { font-size: 22px; font-weight: 700; color: var(--faint); }
-.tm-go.is-primary { background: var(--crust); color: var(--crust-ink); }
-.tm-go { flex: none; height: 52px; padding: 0 20px; justify-content: center; font-size: 15px; border-radius: 14px; }
 .tm-foot { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--faint); font-size: 13px; }
 .tm-foot .icon { width: 15px; height: 15px; flex: none; }
 @media (max-width: 480px) {
@@ -568,7 +556,7 @@ body { font-family: var(--font); background:
 dialog.sheet { border-radius: var(--r-panel); border: 1px solid var(--line); }
 .sheet-head > h2 { font: 400 24px/1.2 var(--display); }
 .tm-h { font: 400 15px/1.2 var(--serif); font-variant: small-caps; letter-spacing: .14em; text-transform: lowercase; color: var(--crust-text, var(--crust)); }
-.tm-row, .tm-add, .tm-field { border-radius: var(--r-row); }
+.tm-row { border-radius: var(--r-row); }
 .tm-left { font-family: var(--display); font-weight: 400; }
 
 .dc-foot { font: italic 13px/1.4 var(--serif); }

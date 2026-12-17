@@ -7,7 +7,7 @@ import { L, LANG, h, icon, setLang } from './base.js';
 import { doughPanel } from './dough.js';
 import { timersButton } from './timers.js';
 
-export const VERSION = '1.3.0';
+export const VERSION = '1.3.1';
 
 // ---- colours: the device's light or dark setting (the browser bar follows it)
 const meta = document.querySelector('meta[name="theme-color"]');

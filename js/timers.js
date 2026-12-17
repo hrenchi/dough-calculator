@@ -1,11 +1,11 @@
 // =====================================================================
-// Kitchen timers: the dough's steps start them (Bake tab), and one of your own
-// can be set here by minutes. Pause, +1 / +5 minutes, remove. When one ends it beeps until
+// Kitchen timers: the dough's steps start them (Bake tab); here they are
+// paused, given +1 / +5 minutes or removed. When one ends it beeps until
 // you stop it (or 2 minutes), and the phone vibrates. Kept on this device,
 // so a reload keeps them running. The header's timer button shows the next
 // one while any are on.
 // =====================================================================
-import { L, h, icon, readJson, writeJson, toast, SVG_NS } from './base.js';
+import { L, h, icon, readJson, writeJson, SVG_NS } from './base.js';
 
 const KEY = 'dc_timers';
 const RING_MAX_MS = 2 * 60_000;
@@ -121,14 +121,6 @@ export const onTimers = (fn) => { listeners.add(fn); return () => listeners.dele
 // ---- the page
 const RING = 2 * Math.PI * 27; // circumference of the progress ring
 export function openTimers() {
-  const mins = h('input', { class: 'tm-mins', type: 'number', inputmode: 'numeric', min: 0, max: 600, placeholder: '00', 'aria-label': L('Minute', 'Minutes') });
-  const secs = h('input', { class: 'tm-mins', type: 'number', inputmode: 'numeric', min: 0, max: 59, placeholder: '00', 'aria-label': L('Sekunde', 'Seconds') });
-  const start = (ms) => {
-    if (!(ms > 0)) { mins.focus(); return; }
-    const t = addTimer('', ms);
-    mins.value = ''; secs.value = '';
-    toast(`${t.name}: ${fmt(ms)}`);
-  };
   const ringEl = () => {
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('viewBox', '0 0 64 64'); svg.setAttribute('class', 'tm-ring'); svg.setAttribute('aria-hidden', 'true');
@@ -185,13 +177,6 @@ export function openTimers() {
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': L('Zatvori', 'Close'), onclick: () => dlg.close() }, icon('close'))),
     h('div', { class: 'sheet-body tm-body' },
       listHead, listEl, emptyEl,
-      h('section', { class: 'tm-add' },
-        h('h3', { class: 'tm-h' }, L('Vlastiti timer', 'Your own timer')),
-        h('div', { class: 'tm-custom' },
-          h('label', { class: 'tm-field' }, mins, h('small', {}, 'min')),
-          h('span', { class: 'tm-colon' }, ':'),
-          h('label', { class: 'tm-field' }, secs, h('small', {}, 's')),
-          h('button', { class: 'if-btn is-primary tm-go', type: 'button', onclick: () => start((Number(mins.value) || 0) * 60_000 + (Number(secs.value) || 0) * 1000) }, icon('play'), L('Pokreni', 'Start')))),
       h('p', { class: 'tm-foot' }, icon('bell'), L('Zvoni na ovom uređaju – ostavi ga upaljenog, s uključenim zvukom.', 'Rings on this device – leave it on, with the sound up.'))));
   dlg.addEventListener('close', () => { off(); clearInterval(refresh); dlg.remove(); });
   document.body.append(dlg);
