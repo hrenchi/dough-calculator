@@ -1,6 +1,6 @@
 // =====================================================================
-// Kitchen timers: as many as you like, each with a name ("Tjestenina",
-// "Pećnica"). Add, pause, +1 minute, remove. When one ends it beeps until
+// Kitchen timers: the dough's steps start them (Bake tab), and one of your own
+// can be set here by minutes. Pause, +1 / +5 minutes, remove. When one ends it beeps until
 // you stop it (or 2 minutes), and the phone vibrates. Kept on this device,
 // so a reload keeps them running. The header's timer button shows the next
 // one while any are on.
@@ -119,22 +119,14 @@ export const timers = () => list;
 export const onTimers = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 
 // ---- the page
-const PRESETS = [1, 2, 3, 5, 8, 10, 12, 15, 20, 30, 45, 60];
-const NAMES = () => [L('Tjestenina', 'Pasta'), L('Riža', 'Rice'), L('Jaja', 'Eggs'), L('Krumpir', 'Potatoes'), L('Pećnica', 'Oven'), L('Tijesto', 'Dough'), L('Juha', 'Soup'), L('Meso', 'Meat')];
-const presetLabel = (m) => (m >= 60 ? [String(m / 60).replace('.', ','), 'h'] : [String(m), 'min']);
 const RING = 2 * Math.PI * 27; // circumference of the progress ring
 export function openTimers() {
-  const name = h('input', { class: 'ed-input tm-name', type: 'text', maxlength: 30, placeholder: L('Naziv (nije obavezno)', 'Name (optional)'), 'aria-label': L('Naziv timera', 'Timer name') });
   const mins = h('input', { class: 'tm-mins', type: 'number', inputmode: 'numeric', min: 0, max: 600, placeholder: '00', 'aria-label': L('Minute', 'Minutes') });
   const secs = h('input', { class: 'tm-mins', type: 'number', inputmode: 'numeric', min: 0, max: 59, placeholder: '00', 'aria-label': L('Sekunde', 'Seconds') });
-  const chipsEl = h('div', { class: 'tm-names' });
-  const paintChips = () => chipsEl.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === name.value.trim())));
-  chipsEl.append(...NAMES().map((n) => h('button', { class: 'tm-chip', type: 'button', onclick: () => { name.value = name.value.trim() === n ? '' : n; paintChips(); } }, n)));
-  name.addEventListener('input', paintChips);
   const start = (ms) => {
     if (!(ms > 0)) { mins.focus(); return; }
-    const t = addTimer(name.value, ms);
-    name.value = ''; mins.value = ''; secs.value = ''; paintChips();
+    const t = addTimer('', ms);
+    mins.value = ''; secs.value = '';
     toast(`${t.name}: ${fmt(ms)}`);
   };
   const ringEl = () => {
@@ -150,10 +142,12 @@ export function openTimers() {
   };
   const listEl = h('div', { class: 'tm-list' });
   const listHead = h('h3', { class: 'tm-h' }, L('Uključeni', 'Running'));
+  const emptyEl = h('p', { class: 'dg-hint tm-empty' }, L('Nijedan timer ne radi. Timer za svaki korak pokreneš na kartici Pečenje.', 'No timer is running. Each step on the Bake tab has a timer to start.'));
   const paint = () => {
     const now = Date.now();
     const sorted = [...list].sort((a, b) => (a.done === b.done ? leftMs(a, now) - leftMs(b, now) : a.done ? -1 : 1));
     listHead.hidden = !sorted.length;
+    emptyEl.hidden = !!sorted.length;
     if (!sorted.length) { listEl.dataset.ids = ''; listEl.replaceChildren(); return; }
     // only the numbers change each tick: rows are rebuilt when the list changes
     const ids = sorted.map((t) => `${t.id}:${!!t.end}:${t.done}:${t.quiet}`).join('|');
@@ -190,14 +184,9 @@ export function openTimers() {
     h('div', { class: 'sheet-head' }, h('h2', {}, L('Kuhinjski timeri', 'Kitchen timers')),
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': L('Zatvori', 'Close'), onclick: () => dlg.close() }, icon('close'))),
     h('div', { class: 'sheet-body tm-body' },
-      listHead, listEl,
+      listHead, listEl, emptyEl,
       h('section', { class: 'tm-add' },
-        h('h3', { class: 'tm-h' }, L('Novi timer', 'New timer')),
-        name, chipsEl,
-        h('div', { class: 'tm-presets' }, PRESETS.map((m) => {
-          const [n, u] = presetLabel(m);
-          return h('button', { class: 'tm-preset', type: 'button', 'aria-label': L(`Pokreni ${n} ${u}`, `Start ${n} ${u}`), onclick: () => start(m * 60_000) }, h('b', {}, n), h('small', {}, u));
-        })),
+        h('h3', { class: 'tm-h' }, L('Vlastiti timer', 'Your own timer')),
         h('div', { class: 'tm-custom' },
           h('label', { class: 'tm-field' }, mins, h('small', {}, 'min')),
           h('span', { class: 'tm-colon' }, ':'),
@@ -208,8 +197,6 @@ export function openTimers() {
   document.body.append(dlg);
   paint();
   dlg.showModal();
-  // on a phone the keyboard would cover the presets: only focus the name on bigger screens
-  if (matchMedia('(min-width: 700px)').matches) setTimeout(() => name.focus({ preventScroll: true }), 50);
 }
 
 // ---- the header button: the next timer while any are on

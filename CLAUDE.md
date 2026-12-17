@@ -6,6 +6,7 @@ A standalone static web app: no build step, plain ES modules, an offline service
 - Nothing leaves the device: no third-party requests, no analytics, no CDN. The CSP in `index.html` allows only 'self'.
 - Storage keys start with `dc_` (localStorage).
 - Keep the method text generic (stand mixer or by hand), with no brand names.
+- Keep it simple: the Recipe tab asks how much, which flours and when; expert settings live under "Adjust the dough" and "Change the mix". The rise comes from the plan (`planRise`) unless set by hand.
 
 ## Every change
 1. Bump `VERSION` in `js/app.js`, the `CACHE` name in `sw.js` and `version` in `package.json` / `package-lock.json` (same `major.minor.patch`; CI fails if they differ). A new file also goes into `FILES` in `sw.js` (the Pages build fails if one is not published).

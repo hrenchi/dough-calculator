@@ -31,32 +31,8 @@
   --display: Didot, "Bodoni 72", "Bodoni MT", "Didot LT STD", "Playfair Display", "Iowan Old Style", Georgia, "Noto Serif", "Droid Serif", serif;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Noto Serif", "Droid Serif", serif;
 }
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #F6EFE0;         /* page: cream paper */
-  --panel: #FFFCF4;
-  --field: #FCF7EC;
-  --line: #DCCBA9;
-  --text: #1E2944;       /* navy ink */
-  --muted: #59607A;
-  --faint: #9A98A2;
-  --crust: #8C1C2C;      /* bordeaux */
-  --crust-ink: #FFF8EA;
-  --gold: #B08A3E;
-  --heat: #B6482A;
-  --cool: #2C4F8F;       /* bleu de France, a little softer */
-  --ok: #3D6F48;
-  --bad: #A3202E;
-  --ring-off: #EAD9B8;
-  --crust-text: #8C1C2C;
-  --ok-text: #2F5C3A;
-  --cool-text: #24437C;
-  --heat-text: #9A3A20;
-  --bad-text: #8E1B27;
-  --shadow: 0 1px 0 rgba(60, 40, 10, 0.04), 0 6px 20px rgba(60, 40, 10, 0.06);
-}
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
+  :root {
   color-scheme: light;
   --bg: #F6EFE0;         /* page: cream paper */
   --panel: #FFFCF4;
@@ -281,20 +257,6 @@ dialog.sheet.tm-dlg { width: min(620px, calc(100vw - 24px)); }
 .tm-row.is-done .tm-ringbtn:disabled { background: var(--panel); color: var(--muted); }
 .tm-add { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; background: color-mix(in srgb, var(--field) 45%, var(--panel)); }
 .tm-list:not(:empty) + .tm-add { margin-top: 6px; }
-.tm-names { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
-.tm-names::-webkit-scrollbar { display: none; }
-@media (min-width: 481px) {
-  .tm-names { flex-wrap: wrap; margin: 0; padding: 0; }
-}
-.tm-chip { flex: none; padding: 8px 14px; border-radius: var(--r-pill); background: var(--field); color: var(--text); font-size: 14px; font-weight: 500; border: 1px solid transparent; }
-.tm-chip[aria-pressed="true"] { background: color-mix(in srgb, var(--crust) 22%, var(--field)); border-color: var(--crust); }
-.tm-presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
-.tm-preset { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 60px; border-radius: 14px; background: var(--field); color: var(--text); text-align: center; }
-.tm-preset b { font-size: 21px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-.tm-preset small { font-size: 11.5px; color: var(--muted); font-weight: 600; }
-.tm-preset:hover { filter: brightness(1.08); }
-.tm-preset:active { background: var(--crust); color: var(--crust-ink); }
-.tm-preset:active small { color: inherit; }
 .tm-custom { display: flex; align-items: center; gap: 8px; }
 .tm-field { display: flex; align-items: baseline; gap: 4px; flex: 1; min-width: 0; height: 52px; padding: 0 12px; border-radius: 14px; background: var(--field); border: 1px solid transparent; }
 .tm-field:focus-within { border-color: var(--crust); }
@@ -308,7 +270,6 @@ dialog.sheet.tm-dlg { width: min(620px, calc(100vw - 24px)); }
 .tm-foot { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--faint); font-size: 13px; }
 .tm-foot .icon { width: 15px; height: 15px; flex: none; }
 @media (max-width: 480px) {
-  .tm-presets { grid-template-columns: repeat(4, 1fr); }
   .tm-row { gap: 10px; padding-right: 10px; }
   .tm-acts { gap: 4px; }
   .tm-pill { min-width: 38px; height: 38px; padding: 0 8px; font-size: 13px; }
@@ -379,27 +340,13 @@ html { touch-action: manipulation; }
 .dg-toggle[aria-checked="true"] .dg-knob::after { transform: translateX(18px); }
 .dg-flowhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .dg-flowhead h4 { margin-right: auto; }
-.dg-plan button { min-height: 34px; padding: 0 12px; font-size: 13px; background: var(--panel); }
-.dg-plan button[aria-checked="true"] { background: var(--text); }
-.dg-at { width: auto; min-width: 7em; }
-.dg-at[hidden] { display: none; }
-.dg-flow { list-style: none; margin: 0; padding: 0; position: relative; }
-.dg-flow::before { content: ''; position: absolute; left: 7px; top: 12px; bottom: 12px; width: 2px; border-radius: 2px; background: linear-gradient(var(--crust), var(--cool) 60%, var(--ok)); opacity: .6; }
-.dg-fs { position: relative; display: grid; grid-template-columns: 16px 5.2em minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 0; animation: dg-in .35s ease both; animation-delay: calc(var(--i) * 40ms); }
-.dg-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--field); border: 3px solid var(--crust); z-index: 1; }
-.dg-fs.is-cold .dg-dot { border-color: var(--cool); }
-.dg-fs.is-bake .dg-dot { border-color: var(--heat); }
-.dg-fs.is-end .dg-dot { background: var(--ok); border-color: var(--ok); }
-.dg-fwhen { font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; line-height: 1.2; }
-.dg-fwhat { display: flex; flex-direction: column; min-width: 0; }
-.dg-fwhat small { color: var(--muted); font-size: 12.5px; }
 .dg-timer { width: 36px; height: 36px; }
 .dg-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .dg-acts .if-btn { display: inline-flex; align-items: center; gap: 6px; }
 .dg-acts .if-btn .icon { width: 18px; height: 18px; }
 @media (min-width: 760px) {
   .dg-body { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
-  .dg-hero, .dg-flowcard, .dg-methodcard, .dg-checkcard, .dg-acts { grid-column: 1 / -1; }
+  .dg-hero, .dg-methodcard, .dg-whencard, .dg-acts { grid-column: 1 / -1; }
 }
 .dg-info { display: flex; gap: 6px; align-items: flex-start; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
 .dg-info b { font-weight: 600; white-space: nowrap; }
@@ -412,11 +359,6 @@ html { touch-action: manipulation; }
 .dg-fbtns { display: inline-flex; gap: 6px; align-items: center; }
 .dg-tblbtn { display: inline-flex; align-items: center; gap: 6px; }
 .dg-tblbtn .icon { width: 16px; height: 16px; }
-.dg-check { display: flex; flex-direction: column; gap: 6px; }
-.dg-checkhead { display: flex; gap: 8px; align-items: flex-start; margin: 0; line-height: 1.4; }
-.dg-checkhead .icon { width: 20px; height: 20px; flex: none; color: var(--heat); }
-.dg-check.is-ok .dg-checkhead { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--ok) 16%, var(--panel)); }
-.dg-check.is-ok .dg-checkhead .icon { color: var(--ok); }
 .dg-tdlg { max-width: 1180px; }
 .dg-tscroll { overflow-x: auto; margin: 10px -4px 0; -webkit-overflow-scrolling: touch; }
 .dg-table { border-collapse: collapse; width: 100%; min-width: 820px; font-size: 14px; }
@@ -462,13 +404,10 @@ html { touch-action: manipulation; }
   .dg-mtick { transition: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dg-body, .dg-ing, .dg-fs { animation: none; }
+  .dg-body, .dg-ing { animation: none; }
   .dg-bar span, .dg-knob, .dg-knob::after { transition: none; }
 }
 .dg-fcells { display: contents; }
-.dg-havebtn { display: inline-flex; align-items: center; gap: 6px; }
-.dg-havebtn .icon { width: 16px; height: 16px; }
-.dg-havebtn[aria-expanded="true"] { background: var(--text); color: var(--bg); }
 .dg-have { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--panel); animation: dg-in .3s ease both; }
 .dg-have[hidden] { display: none; }
 .dg-havechips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -593,12 +532,12 @@ body { font-family: var(--font); background:
 .icon-btn:hover { border-color: var(--gold); }
 .sh-fchip { background: transparent; border: 1px solid var(--line); color: var(--text); }
 .sh-fchip:hover { background: transparent; border-color: var(--gold); }
-.sh-fchip[aria-pressed="true"], .dg-havebtn[aria-expanded="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.sh-fchip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
 .if-btn { border-radius: var(--r-pill); background: transparent; border: 1px solid var(--line); }
 .if-btn:hover { background: transparent; border-color: var(--gold); }
 .if-btn.is-primary { background: var(--crust); color: var(--crust-ink); border-color: var(--crust); letter-spacing: .02em; }
-.pd-seg button, .dg-plan button { background: transparent; border: 1px solid var(--line); }
-.pd-seg button[aria-checked="true"], .dg-plan button[aria-checked="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.pd-seg button { background: transparent; border: 1px solid var(--line); }
+.pd-seg button[aria-checked="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
 .ed-input { background: var(--panel); border-radius: var(--r-control); }
 .dg-gin { font: 400 20px/1 var(--display); width: 4.4em; }
 .dg-n { font: 400 26px/1 var(--display); }
@@ -617,16 +556,11 @@ body { font-family: var(--font); background:
 .dg-knob::after { background: var(--panel); }
 
 /* the flow and the method */
-.dg-flow::before { background: var(--gold); width: 1px; left: 7.5px; opacity: .7; }
-.dg-dot { background: var(--field); border-width: 2px; }
-.dg-fwhen { font-family: var(--serif); font-weight: 600; }
-.dg-fwhat > :first-child { font-family: var(--serif); font-size: 16px; }
 .dg-mnum { background: transparent; border: 1px solid var(--gold); font: 400 15px/1 var(--display); color: var(--crust-text, var(--crust)); }
 .dg-msec.is-done .dg-mnum { background: var(--ok); border-color: var(--ok); color: var(--bg); }
 .dg-mname > :first-child { font-family: var(--serif); font-size: 16px; font-weight: 600; }
 .dg-msec { border-top-style: dotted; }
 .dg-mtick { border-radius: 4px; border-width: 1.5px; }
-.dg-check.is-ok .dg-checkhead { border: 1px solid color-mix(in srgb, var(--ok) 45%, transparent); background: color-mix(in srgb, var(--ok) 8%, var(--panel)); border-radius: var(--r-row); }
 .dg-warn, .dg-suggbox, .dg-have, .dg-about section { border-radius: var(--r-row); border: 1px solid var(--line); background: var(--panel); }
 .dg-goal, .dg-hchip { border-radius: var(--r-row); background: var(--panel); }
 
@@ -634,8 +568,8 @@ body { font-family: var(--font); background:
 dialog.sheet { border-radius: var(--r-panel); border: 1px solid var(--line); }
 .sheet-head > h2 { font: 400 24px/1.2 var(--display); }
 .tm-h { font: 400 15px/1.2 var(--serif); font-variant: small-caps; letter-spacing: .14em; text-transform: lowercase; color: var(--crust-text, var(--crust)); }
-.tm-row, .tm-add, .tm-preset, .tm-field, .tm-chip { border-radius: var(--r-row); }
-.tm-left, .tm-preset b { font-family: var(--display); font-weight: 400; }
+.tm-row, .tm-add, .tm-field { border-radius: var(--r-row); }
+.tm-left { font-family: var(--display); font-weight: 400; }
 
 .dc-foot { font: italic 13px/1.4 var(--serif); }
 .dc-foot::before { content: '❦'; display: block; margin-bottom: 6px; color: var(--gold); font-style: normal; font-size: 18px; }
@@ -672,7 +606,6 @@ dialog.sheet { border-radius: var(--r-panel); border: 1px solid var(--line); }
 .dg-tab[aria-selected="true"] { color: var(--crust-text, var(--crust)); }
 .dg-tab[aria-selected="true"]::before { content: ''; position: absolute; top: -4px; left: 28%; right: 28%; height: 2px; background: var(--crust); }
 .dg-tab:active { transform: scale(.97); }
-.dg-tabdot { position: absolute; top: 6px; left: calc(50% + 10px); width: 9px; height: 9px; border-radius: 50%; background: var(--heat); box-shadow: 0 0 0 2px var(--panel); }
 .dc-main { padding-bottom: 32px; }
 /* the footer ends above the tab bar */
 .dc-foot { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
@@ -693,7 +626,7 @@ dialog.sheet { border-radius: var(--r-panel); border: 1px solid var(--line); }
 @media print {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   body { background: #fff !important; }
-  .dg-tabs, .dg-next, .dg-body > [data-tab="recipe"], .dg-checkcard, .dg-plan, .dg-at, .dg-timer, .dg-progress, .dg-flowhead .sh-fchip, .dg-bar { display: none !important; }
+  .dg-tabs, .dg-next, .dg-body > [data-tab="recipe"], .dg-timer, .dg-progress, .dg-flowhead .sh-fchip, .dg-bar { display: none !important; }
   .dg-body { display: flex !important; flex-direction: column; align-items: stretch !important; gap: 10px; }
   .dg-kinds { display: block !important; margin: 0 0 6px; }
   .dg-kind:not([aria-checked="true"]) { display: none !important; }
@@ -722,3 +655,39 @@ dialog.sheet { border-radius: var(--r-panel); border: 1px solid var(--line); }
 .dg-svinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .dg-svinfo strong { font: 400 18px/1.2 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dg-svinfo small { color: var(--muted); font-size: 12.5px; }
+
+/* ---- When: start now or ready at; the rise it gives */
+.dg-readyrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.dg-readyrow[hidden] { display: none; }
+.dg-readyrow .ed-input { width: auto; flex: 1 1 7em; min-width: 0; }
+.dg-readyrow .dg-at { flex: 0 0 auto; width: 8.5em; }
+.dg-whensum { margin: 0; display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; font-size: 14px; line-height: 1.4; background: var(--panel); border-left: 2px solid var(--gold); border-radius: 0 var(--r-row) var(--r-row) 0; }
+.dg-whensum b { font-weight: 600; }
+
+/* ---- Flours: the ones you have, the mix chosen for them */
+.dg-allfl { border-style: dashed !important; color: var(--muted); }
+.dg-mixline { margin: 0; font-size: 14px; line-height: 1.4; }
+.dg-mixrow { display: flex; }
+.dg-mixbox { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px dotted color-mix(in srgb, var(--text) 30%, transparent); }
+.dg-mixbox[hidden] { display: none; }
+.dg-mixbox .dg-tblbtn { align-self: flex-start; }
+
+/* ---- Adjust the dough: closed until wanted */
+.dg-morebtn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 32px;
+  font: 400 17px/1.2 var(--serif); font-variant: small-caps; text-transform: lowercase; letter-spacing: .16em; color: var(--crust-text, var(--crust)); }
+.dg-chev::after { content: ''; display: block; width: 9px; height: 9px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-3px) rotate(45deg); transition: transform .2s; }
+.dg-morebtn[aria-expanded="true"] .dg-chev::after { transform: translateY(2px) rotate(-135deg); }
+.dg-moresum { line-height: 1.5; }
+.dg-moresum[hidden], .dg-morebody[hidden] { display: none; }
+.dg-moreout { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; color: var(--heat-text, var(--heat)); font-weight: 600; }
+.dg-moreout .icon { width: 14px; height: 14px; }
+.dg-morebody { display: flex; flex-direction: column; gap: 12px; }
+.dg-byhand { display: flex; flex-direction: column; gap: 2px; padding-top: 12px; border-top: 1px solid var(--line); }
+.dg-byhand strong { font-family: var(--serif); font-size: 16px; font-weight: 600; }
+
+/* ---- Bake: the end of the steps */
+.dg-mend .dg-mnum { background: var(--ok); border-color: var(--ok); color: var(--bg); }
+
+/* ---- Share: one button, a small window */
+.dg-sharebody { gap: 8px; padding-top: 14px; }
+.dg-sharebody .if-btn { justify-content: center; min-height: 48px; font-size: 15px; }

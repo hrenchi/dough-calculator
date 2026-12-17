@@ -443,6 +443,36 @@ export function doughSteps(kind, s) {
   return out;
 }
 
+// ---------------------------------------------------------------------
+// the rise from the plan: the usual good rise for the dough, shorter only when there isn't the time
+// (hours at room temperature, and in the fridge when it is wanted); more time = a later start
+// ---------------------------------------------------------------------
+export const RISE = {
+  //            room: least – best (h)   with the fridge: hours at room, fridge least – best
+  pizza: { room: [2, 6], coldRoom: 3, cold: [16, 24] },
+  bread: { room: [2, 4], coldRoom: 2.5, cold: [8, 14] },
+  focaccia: { room: [2, 5], coldRoom: 3, cold: [8, 16] },
+  brioche: { room: [2, 3], coldRoom: 3, cold: [8, 12] },
+};
+// the minutes that are not rising (mixing, shaping, baking, cooling)
+export function fixedMinutes(kind, s) {
+  const room = 6; // long enough that no step is held at its least
+  return doughSteps(kind, { ...s, room, cold: false }).reduce((a, x) => a + x[2], 0) - room * 60;
+}
+// minutes: the time until it should be ready (null: starting now, so the best rise).
+// fridge: the fridge is wanted. → { room, cold, coldH, note: '' | 'short' | 'nofridge', earliest (minutes from now) }
+export function planRise(kind, s, minutes = null, fridge = !!s.cold) {
+  const r = RISE[kind] ?? RISE.pizza;
+  const fixed = fixedMinutes(kind, s);
+  const coldH = s.coldH ?? r.cold[1];
+  if (minutes == null) return fridge ? { room: r.coldRoom, cold: true, coldH: r.cold[1], note: '' } : { room: r.room[1], cold: false, coldH, note: '' };
+  const hours = (minutes - fixed) / 60; // for rising
+  if (fridge && hours - r.coldRoom >= r.cold[0]) return { room: r.coldRoom, cold: true, coldH: Math.min(r.cold[1], Math.floor(hours - r.coldRoom)), note: '' };
+  const room = Math.min(r.room[1], Math.floor(hours * 2) / 2);
+  if (room >= r.room[0]) return { room, cold: false, coldH, note: fridge ? 'nofridge' : '' };
+  return { room: r.room[0], cold: false, coldH, note: 'short', earliest: fixed + r.room[0] * 60 };
+}
+
 // "1 h 30 min", "45 min", "1 dan 2 h"
 export function dur(min) {
   min = Math.round(min);
@@ -490,9 +520,14 @@ export function doughPanel() {
     all[k] = v;
   }
   let have = Array.isArray(saved.have) && saved.have.some((id) => FL[id]) ? saved.have.filter((id) => FL[id]) : [...HAVE_DEFAULT];
-  let plan = { mode: saved.mode === 'now' ? 'now' : 'ready', at: saved.at ?? '19:00' };
+  // the plan: start now, or ready at a day and time – kept as the moment itself, so "tomorrow" is still right tomorrow
+  const dayStart = (k = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + k); return d.getTime(); };
+  const readyFrom = (day, at) => { const [hh, mm] = String(at || '19:00').split(':').map(Number); return dayStart(day) + ((hh || 0) * 60 + (mm || 0)) * 60_000; };
+  let plan = { mode: saved.mode === 'now' ? 'now' : 'ready', at: saved.at ?? '19:00', ready: Number.isFinite(saved.ready) ? saved.ready : null };
+  let stalePlan = !plan.ready || plan.ready < Date.now() - 2 * 3_600_000; // none yet, or a bake that is over: the same time, the next day it can be
+  if (stalePlan) { plan.ready = readyFrom(0, plan.at); while (plan.ready < Date.now() + 3_600_000) plan.ready += 86_400_000; }
   let s = all[kind];
-  const save = () => writeJson(KEY, { kind, mode: plan.mode, at: plan.at, have, ...all });
+  const save = () => writeJson(KEY, { kind, mode: plan.mode, at: plan.at, ready: plan.ready, have, ...all });
   // a mix with a flour that is no longer in the house: a new one from what is
   const fitBlend = () => {
     if (!s.blend.length || s.blend.some((b) => !have.includes(b.id))) setBlend(suggestBlend(kind, have, s), true);
@@ -508,13 +543,12 @@ export function doughPanel() {
     ['bake', 'oven', () => L('Pečenje', 'Bake')],
   ];
   let tab = TABS.some(([t]) => t === readJson(TAB_KEY)) ? readJson(TAB_KEY) : 'recipe';
-  let checkWarns = 0;
   const tabBar = h('nav', { class: 'dg-tabs', role: 'tablist', 'aria-label': L('Dijelovi', 'Parts') });
   const paintTabs = () => tabBar.replaceChildren(...TABS.map(([t, ic, name]) => h('button', {
     type: 'button', role: 'tab', class: 'dg-tab', id: `dg-tab-${t}`, 'data-to': t, 'aria-controls': 'dg-panel',
     'aria-selected': String(t === tab), tabindex: t === tab ? '0' : '-1',
     onclick: () => setTab(t),
-  }, icon(ic), h('span', {}, name()), t === 'weigh' && checkWarns ? h('i', { class: 'dg-tabdot', 'aria-label': L('provjera recepta ima napomene', 'the recipe check has notes') }) : null)));
+  }, icon(ic), h('span', {}, name()))));
   // ← → (and Home / End) move between the tabs
   tabBar.addEventListener('keydown', (e) => {
     const i = TABS.findIndex(([t]) => t === tab);
@@ -538,7 +572,7 @@ export function doughPanel() {
   const kinds = h('div', { class: 'dg-kinds', role: 'radiogroup', 'aria-label': L('Vrsta tijesta', 'Kind of dough') });
   const paintKinds = () => kinds.replaceChildren(...Object.entries(KINDS).map(([k, v]) => h('button', {
     type: 'button', role: 'radio', class: 'dg-kind', 'aria-checked': String(k === kind),
-    onclick: () => { if (k === kind) return; kind = k; s = all[k]; save(); build(); },
+    onclick: () => { if (k === kind) return; kind = k; s = all[k]; build(true); save(); },
   }, icon(v.ic), h('span', {}, v.name()))));
 
   // ---- the sum at the top: the whole dough and a bar of what it is made of
@@ -662,20 +696,68 @@ export function doughPanel() {
     return cells[k].el;
   };
 
-  // ---- the plan
-  const flow = h('ol', { class: 'dg-flow' });
-  const planSeg = h('div', { class: 'pd-seg dg-plan', role: 'radiogroup' });
+  // ---- when: start now, or ready at a day and time; the fridge or not – the rise follows (planRise)
+  const clockDay = (ms) => {
+    const k = Math.floor((ms - dayStart(0)) / 86_400_000);
+    return k === 0 ? '' : k === 1 ? L('sutra ', 'tomorrow ') : k === 2 ? L('prekosutra ', 'in two days ') : k === -1 ? L('jučer ', 'yesterday ') : `${new Date(ms).toLocaleDateString(L('hr', 'en'), { weekday: 'short' })} `;
+  };
+  const clock = (ms) => `${clockDay(ms)}${new Date(ms).toLocaleTimeString(L('hr', 'en-GB'), { hour: '2-digit', minute: '2-digit' })}`;
+  // the times of the steps: back from the ready time, or on from now
+  function schedule() {
+    const steps = doughSteps(kind, s);
+    const total = steps.reduce((a, x) => a + x[2], 0);
+    // ready at a time: the start rounded down to 5 minutes (ready a little early, never late)
+    let t = plan.mode === 'ready' ? Math.floor((plan.ready - total * 60_000) / 300_000) * 300_000 : Date.now();
+    const start = t; const at = {};
+    for (const [id, , min] of steps) { at[id] = t; t += min * 60_000; }
+    return { steps, total, start, end: t, at };
+  }
+  const planSeg = h('div', { class: 'pd-seg dg-plan', role: 'radiogroup', 'aria-label': L('Kada', 'When') });
+  const daySel = h('select', { class: 'ed-input dg-day', 'aria-label': L('Dan', 'Day') });
   const atIn = h('input', { type: 'time', class: 'ed-input dg-at', value: plan.at, 'aria-label': L('Gotovo u', 'Ready at') });
-  atIn.addEventListener('change', () => { plan.at = atIn.value || '19:00'; save(); paintFlow(); });
+  const readyRow = h('div', { class: 'dg-readyrow' }, h('span', {}, L('Gotovo', 'Ready')), daySel, atIn);
+  const whenSum = h('p', { class: 'dg-whensum' });
+  const whenNote = h('div', { class: 'dg-warns', 'aria-live': 'polite' });
+  let planNote = null;
+  const setReady = () => { plan.at = atIn.value || '19:00'; plan.ready = readyFrom(Number(daySel.value), plan.at); applyPlan(); update(); save(); };
+  daySel.addEventListener('change', setReady);
+  atIn.addEventListener('change', setReady);
   const paintPlan = () => {
     planSeg.replaceChildren(...[['now', L('Počinjem sada', 'Starting now')], ['ready', L('Gotovo u…', 'Ready at…')]].map(([k, label]) => h('button', {
-      type: 'button', role: 'radio', 'aria-checked': String(plan.mode === k), onclick: () => { plan.mode = k; save(); paintPlan(); paintFlow(); },
+      type: 'button', role: 'radio', 'data-plan': k, 'aria-checked': String(plan.mode === k), onclick: () => { plan.mode = k; applyPlan(); paintPlan(); update(); save(); },
     }, label)));
-    atIn.hidden = plan.mode !== 'ready';
+    readyRow.hidden = plan.mode !== 'ready';
+    const d = Math.max(0, Math.min(3, Math.floor((plan.ready - dayStart(0)) / 86_400_000)));
+    daySel.replaceChildren(...[L('danas', 'today'), L('sutra', 'tomorrow'), L('prekosutra', 'in 2 days'), L('za 3 dana', 'in 3 days')].map((t, i) => h('option', { value: i, selected: i === d }, t)));
+    atIn.value = plan.at;
   };
-
+  // the rise worked out again: when the plan, the fridge or the kind changes (not on every look, so it stays put once started)
+  function applyPlan() {
+    planNote = null;
+    s.fridge ??= !!s.cold;
+    if (s.riseManual) { s.cold = s.fridge; return; }
+    const r = planRise(kind, s, plan.mode === 'ready' ? (plan.ready - Date.now()) / 60_000 : null, s.fridge);
+    s.room = r.room; s.cold = r.cold; s.coldH = r.coldH;
+    planNote = r.note ? r : null;
+    roomRow?.__paint(); coldRow?.__paint();
+    if (coldRow) coldRow.hidden = !s.cold;
+  }
+  function paintWhen() {
+    const sc = schedule();
+    const rise = [L(`${dur(s.room * 60)} na sobnoj temperaturi`, `${dur(s.room * 60)} at room temperature`), s.cold ? L(`${dur(s.coldH * 60)} u hladnjaku`, `${dur(s.coldH * 60)} in the fridge`) : ''].filter(Boolean).join(' + ');
+    whenSum.replaceChildren(...[
+      h('span', {}, L('Dizanje: ', 'Rising: '), h('b', {}, rise)),
+      h('span', {}, L('Počni: ', 'Start: '), h('b', {}, clock(sc.start)), ' · ', L('gotovo: ', 'ready: '), h('b', {}, clock(sc.end))),
+      s.riseManual ? h('span', {}, L('Dizanje je postavljeno ručno · ', 'The rise is set by hand · '),
+        h('button', { type: 'button', class: 'dg-link', onclick: () => { delete s.riseManual; applyPlan(); update(); save(); } }, L('vrati na automatski', 'back to automatic'))) : null].filter(Boolean));
+    const notes = [];
+    if (planNote?.note === 'short') notes.push(['warn', L(`Premalo vremena za dobro dizanje – najranije može biti gotovo ${clock(Date.now() + planNote.earliest * 60_000)}.`, `Too little time for a good rise – the earliest it can be ready is ${clock(Date.now() + planNote.earliest * 60_000)}.`)]);
+    if (planNote?.note === 'nofridge') notes.push(['tip', L(`Za hladnjak nema dovoljno vremena (treba barem ${dur((RISE[kind].coldRoom + RISE[kind].cold[0]) * 60)} dizanja) – diže se na sobnoj temperaturi.`, `Not enough time for the fridge (it needs at least ${dur((RISE[kind].coldRoom + RISE[kind].cold[0]) * 60)} of rising) – it rises at room temperature instead.`)]);
+    for (const x of checkRecipe(kind, s, have).filter((q) => q.where === 'yeast')) notes.push([x.lvl, x.text]);
+    whenNote.replaceChildren(...notes.map(([k, t]) => h('p', { class: `dg-warn is-${k}` }, icon(k === 'tip' ? 'idea' : 'alert'), h('span', {}, t))));
+  }
   const sliders = [];
-  let coldRow = null;
+  let coldRow = null; let roomRow = null;
   let hydRow = null;
   let autoRow = null; let autoTog = null; let autoHint = null;
   // the autolyse switch follows the rules until it is set by hand
@@ -693,7 +775,10 @@ export function doughPanel() {
 
   // ---- the flours: the ones in the house (chips), and the mix for this dough (a slider each)
   const flourBox = h('div', { class: 'dg-flours' });
-  const haveBox = h('div', { class: 'dg-have', hidden: true });
+  const haveBox = h('div', { class: 'dg-have' });
+  let allFlours = false; // the chips of the flours not in the house, shown on demand
+  const mixLine = h('p', { class: 'dg-mixline' });
+  const autoMix = () => { setBlend(suggestBlend(kind, have, s), true); };
   const blendInfoEl = h('small', { class: 'dg-hint dg-binfo' });
   const warnBox = h('div', { class: 'dg-warns', 'aria-live': 'polite' });
   let adj = null; // while a share is being moved: the hydration and water it started from
@@ -722,19 +807,21 @@ export function doughPanel() {
         const f = FL[b.id];
         const val = h('strong', {}, `${pc(b.pct)} %`);
         const top = h('span', { class: 'dg-sl-top' }, h('span', { class: 'dg-fname' }, h('i', { class: 'dg-fdot', style: `background:${f.c}` }), f.name()), h('span', { class: 'dg-fright' }, val,
-          s.blend.length > 1 ? h('button', { type: 'button', class: 'dg-fx', 'aria-label': L(`Makni ${f.name()}`, `Remove ${f.name()}`), onclick: () => { const rest = s.blend.filter((x) => x.id !== b.id); const sum = rest.reduce((x, q) => x + q.pct, 0); setBlend(rest.map((q) => ({ id: q.id, pct: (q.pct / sum) * 100 })), true); paintFlours(); update(); save(); } }, icon('close')) : null));
+          s.blend.length > 1 ? h('button', { type: 'button', class: 'dg-fx', 'aria-label': L(`Makni ${f.name()}`, `Remove ${f.name()}`), onclick: () => { s.mixManual = true; const rest = s.blend.filter((x) => x.id !== b.id); const sum = rest.reduce((x, q) => x + q.pct, 0); setBlend(rest.map((q) => ({ id: q.id, pct: (q.pct / sum) * 100 })), true); paintFlours(); update(); save(); } }, icon('close')) : null));
         if (s.blend.length < 2) return h('div', { class: 'dg-sl dg-fl' }, top);
         const input = h('input', { type: 'range', class: 'dg-range', min: 0, max: 100, step: 5, value: b.pct, 'aria-label': L(`Udio: ${f.name()}`, `Share: ${f.name()}`) });
         input.style.setProperty('--p', `${b.pct}%`);
         input.addEventListener('input', () => {
+          s.mixManual = true;
           moveShare(b.id, Math.max(5, Math.min(95, Number(input.value))));
           // the rows show the new shares without being built again (the slider keeps the finger)
           for (const row of flourBox.children) { const x = s.blend.find((q) => q.id === row.dataset.id); if (!x) continue; row.querySelector('strong').textContent = `${pc(x.pct)} %`; const r = row.querySelector('input'); if (r && r !== input) { r.value = x.pct; } r?.style.setProperty('--p', `${x.pct}%`); }
           update();
         });
-        input.addEventListener('change', () => { adj = null; save(); });
+        input.addEventListener('change', () => { adj = null; paintFlours(false); save(); });
         // the share typed: the others make room as it is typed, all built again when it is left
         const field = numField(L(`Udio: ${f.name()}`, `Share: ${f.name()}`), 5, 95, 1, '%', () => s.blend.find((q) => q.id === b.id)?.pct ?? b.pct, (v, final) => {
+          s.mixManual = true;
           moveShare(b.id, v);
           for (const row of flourBox.children) { const x = s.blend.find((q) => q.id === row.dataset.id); if (!x) continue; const st = row.querySelector('.dg-val strong'); if (st) st.textContent = `${pc(x.pct)} %`; const r = row.querySelector('input[type=range]'); if (r) { r.value = x.pct; r.style.setProperty('--p', `${x.pct}%`); } }
           update();
@@ -748,21 +835,28 @@ export function doughPanel() {
       flourBox.querySelectorAll('.dg-fl').forEach((r, i) => { r.dataset.id = s.blend[i].id; });
     }
     addRow.replaceChildren(...own.map((id) => h('button', { type: 'button', class: 'sh-fchip dg-add', onclick: () => {
+      s.mixManual = true;
       const k = 100 - 20;
       setBlend([...s.blend.map((b) => ({ id: b.id, pct: (b.pct * k) / 100 })), { id, pct: 20 }], true);
       paintFlours(); update(); save();
     } }, icon('plus'), FL[id].name())),
     h('button', { type: 'button', class: 'sh-fchip dg-sugg', 'aria-expanded': String(!suggBox.hidden), onclick: suggest }, icon('wheat'), L('Predloži mješavinu', 'Suggest a mix')));
-    haveBox.replaceChildren(h('small', { class: 'dg-hint' }, L('Označi brašna koja imaš u kući – mješavina i voda se prilagode njima:', 'Mark the flours you have at home – the mix and the water follow them:')),
-      h('div', { class: 'dg-havechips' }, ...FLOURS.map((f) => h('button', {
+    haveBox.replaceChildren(h('small', { class: 'dg-hint' }, L('Označi brašna koja imaš – mješavinu i vodu odabire kalkulator.', 'Tick the flours you have – the calculator picks the mix and the water.')),
+      h('div', { class: 'dg-havechips' }, ...FLOURS.filter((f) => allFlours || have.includes(f.id)).map((f) => h('button', {
         type: 'button', class: 'dg-hchip', 'aria-pressed': String(have.includes(f.id)),
         onclick: () => {
           if (have.includes(f.id)) { if (have.length === 1) { toast(L('Barem jedno brašno', 'At least one flour'), 'error'); return; } have = have.filter((x) => x !== f.id); } else have = [...have, f.id];
-          for (const k of Object.keys(all)) if (k !== kind && all[k].blend.some((b) => !have.includes(b.id))) all[k].blend = suggestBlend(k, have, all[k]);
-          fitBlend(); paintFlours(); update(); save();
+          // every kind whose mix is chosen for it gets a new one; one set by hand only loses the flours that are gone
+          for (const k of Object.keys(all)) if (k !== kind && (!all[k].mixManual || all[k].blend.some((b) => !have.includes(b.id)))) all[k].blend = suggestBlend(k, have, all[k]);
+          if (s.mixManual) fitBlend(); else autoMix();
+          paintFlours(); update(); save();
         },
-      }, h('i', { class: 'dg-fdot', style: `background:${f.c}` }), f.name()))));
-    haveBtn.querySelector('span').textContent = L(`Moja brašna (${have.length})`, `My flours (${have.length})`);
+      }, h('i', { class: 'dg-fdot', style: `background:${f.c}` }), f.name())),
+      h('button', { type: 'button', class: 'dg-hchip dg-allfl', 'aria-expanded': String(allFlours), onclick: () => { allFlours = !allFlours; paintFlours(false); } },
+        allFlours ? L('Manje', 'Fewer') : L(`+ Druga brašna (${FLOURS.length - have.length})`, `+ Other flours (${FLOURS.length - have.length})`))));
+    mixLine.replaceChildren(h('span', {}, L('Mješavina: ', 'Mix: '), h('b', {}, s.blend.map((b) => `${FL[b.id].name()} ${pc(b.pct)} %`).join(' + '))), ' · ',
+      s.mixManual ? h('span', {}, L('postavljena ručno · ', 'set by hand · '), h('button', { type: 'button', class: 'dg-link', onclick: () => { delete s.mixManual; autoMix(); paintFlours(); update(); save(); } }, L('vrati na automatsku', 'back to automatic')))
+        : h('span', {}, L('odabrana za ovo tijesto', 'chosen for this dough')));
   }
   const addRow = h('div', { class: 'dg-addrow' });
   // the best mix of the flours at home for this dough, its hydration and its rise – and why
@@ -812,6 +906,9 @@ export function doughPanel() {
     const apply = (bl, add = []) => {
       if (add.length) { have = [...have, ...add]; paintFlours(); }
       Object.assign(s, goal?.set ?? {});
+      if (goal?.set && 'cold' in goal.set) s.fridge = goal.set.cold;
+      if (goal?.set && 'coldH' in goal.set) s.riseManual = true; // e.g. two days in the fridge: the plan keeps it
+      s.mixManual = true;
       s.blend = bl.map((b) => ({ ...b }));
       s.hyd = goal ? goalHyd(kind, goal, bl) : after.hyd;
       adj = null; adjNote = ''; goalId = null; suggBox.hidden = true;
@@ -830,7 +927,12 @@ export function doughPanel() {
         better ? h('button', { type: 'button', class: 'if-btn dg-applyall', onclick: () => apply(best, missing) }, icon('plus'), L(`Dodaj ${missing.map((id) => FL[id].name()).join(', ')} i primijeni`, `Add ${missing.map((id) => FL[id].name()).join(', ')} and apply`)) : null,
         h('button', { type: 'button', class: 'if-btn', onclick: () => { goalId = null; suggBox.hidden = true; addRow.querySelector('.dg-sugg')?.setAttribute('aria-expanded', 'false'); } }, L('Zatvori', 'Close'))));
   }
-  const haveBtn = h('button', { type: 'button', class: 'sh-fchip dg-havebtn', 'aria-expanded': 'false', onclick: () => { haveBox.hidden = !haveBox.hidden; haveBtn.setAttribute('aria-expanded', String(!haveBox.hidden)); } }, icon('basket'), h('span', {}));
+  // by hand: the shares, more flours, a suggestion by goal, the table
+  const mixBox = h('div', { class: 'dg-mixbox', id: 'dg-mixbox', hidden: true });
+  const mixBtn = h('button', { type: 'button', class: 'sh-fchip dg-mixbtn', 'aria-expanded': 'false', 'aria-controls': 'dg-mixbox', onclick: () => {
+    mixBox.hidden = !mixBox.hidden; mixBtn.setAttribute('aria-expanded', String(!mixBox.hidden));
+  } }, icon('wheat'), L('Promijeni mješavinu', 'Change the mix'));
+  mixBox.append(flourBox, addRow, suggBox, h('button', { type: 'button', class: 'sh-fchip dg-tblbtn', onclick: () => flourTable(have) }, icon('list'), L('Tablica brašna', 'Flour table')));
   // what this mix means for the dough: warnings and tips
   function flourNotes() {
     const info = blendInfo(s.blend);
@@ -849,22 +951,31 @@ export function doughPanel() {
   }
   const qtyBox = h('div', { class: 'dg-qty' });
   // ---- the check at the end: all good, or what to change
-  const checkBox = h('div', { class: 'dg-check', 'aria-live': 'polite' });
-  function paintCheck() {
+  const qtyNote = h('div', { class: 'dg-warns', 'aria-live': 'polite' });
+  // the recipe's notes where they belong: the size under "How much", the amounts at their sliders
+  // (and in the summary of "Adjust the dough" while it is closed); the flours and the yeast have their own
+  function paintNotes() {
     const list = checkRecipe(kind, s, have);
-    checkBox.classList.toggle('is-ok', !list.length);
-    const warns = list.filter((x) => x.lvl !== 'tip').length;
-    if (warns !== checkWarns) { checkWarns = warns; paintTabs(); }
-    checkBox.replaceChildren(...(list.length
-      ? [h('p', { class: 'dg-checkhead' }, icon('alert'), h('strong', {}, L(list.some((x) => x.lvl === 'bad') ? 'Recept ovako neće dobro uspjeti:' : 'Recept će uspjeti, ali pazi:', list.some((x) => x.lvl === 'bad') ? 'This recipe won’t work well as it is:' : 'This recipe will work, but mind:'))),
-        ...list.map((x) => h('p', { class: `dg-warn is-${x.lvl}` }, icon('alert'), h('span', {}, x.text)))]
-      : [h('p', { class: 'dg-checkhead' }, icon('check'), h('span', {}, h('strong', {}, L('Recept je dobar.', 'The recipe is good.')), ' ',
-        L('Sve količine su u preporučenim granicama, brašna drže vodu i dizanje, kvasca je taman.', 'All amounts are in their ranges, the flours hold the water and the rise, the yeast is right.')))]));
-    // the weigh cells out of their range
+    qtyNote.replaceChildren(...list.filter((x) => x.where === 'size').map((x) => h('p', { class: `dg-warn is-${x.lvl}` }, icon('alert'), h('span', {}, x.text))));
     for (const [k, key] of [['water', 'hyd'], ['salt', 'salt'], ['oil', 'oil'], ['honey', 'honey'], ['seeds', 'seeds'], ['eggs', 'eggs'], ['butter', 'butter']]) cells[k]?.el.classList.toggle('is-out', !!outOf(kind, key, s[key] ?? 0));
+    const rich = isRich(kind);
+    const vals = rich ? [L(`mlijeko ${s.hyd} %`, `milk ${s.hyd} %`), L(`jaja ${pc(s.eggs)} %`, `eggs ${pc(s.eggs)} %`), L(`maslac ${pc(s.butter)} %`, `butter ${pc(s.butter)} %`), L(`šećer ${pc(s.honey)} %`, `sugar ${pc(s.honey)} %`), L(`sol ${pc(s.salt)} %`, `salt ${pc(s.salt)} %`)]
+      : [L(`voda ${s.hyd} %`, `water ${s.hyd} %`), L(`sol ${pc(s.salt)} %`, `salt ${pc(s.salt)} %`), s.oil > 0 ? L(`ulje ${pc(s.oil)} %`, `oil ${pc(s.oil)} %`) : '', s.honey > 0 ? L(`med ${pc(s.honey)} %`, `honey ${pc(s.honey)} %`) : '', s.seeds > 0 ? L(`sjemenke ${pc(s.seeds)} %`, `seeds ${pc(s.seeds)} %`) : '', autolyse(kind, s).on ? L('autoliza', 'autolyse') : ''];
+    const out = list.filter((x) => x.where === 'amount' && !['temp', 'room'].includes(x.key));
+    moreSum.replaceChildren(vals.filter(Boolean).join(' · '),
+      out.length ? h('span', { class: 'dg-moreout' }, icon('alert'), L(` ${out.length} izvan preporuke`, ` ${out.length} outside the best range`)) : '');
   }
+  // ---- adjust the dough: the amounts and the rise by hand, closed until wanted
+  const MORE_KEY = 'dc_more';
+  let moreOpen = readJson(MORE_KEY) === true;
+  const moreSum = h('small', { class: 'dg-hint dg-moresum' });
+  const moreBody = h('div', { class: 'dg-morebody', id: 'dg-more' });
+  const moreBtn = h('button', { type: 'button', class: 'dg-morebtn', 'aria-controls': 'dg-more', onclick: () => { moreOpen = !moreOpen; writeJson(MORE_KEY, moreOpen); paintMore(); } },
+    h('span', {}, L('Prilagodi tijesto', 'Adjust the dough')), h('span', { class: 'dg-chev', 'aria-hidden': 'true' }));
+  const paintMore = () => { moreBody.hidden = !moreOpen; moreBtn.setAttribute('aria-expanded', String(moreOpen)); moreSum.hidden = moreOpen; };
 
-  function build() {
+  // the whole panel for the kind; replan: the rise worked out again (another kind, a loaded recipe, the defaults)
+  function build(replan = false) {
     paintKinds();
     if (!suggBox.hidden) paintSugg();
     sliders.length = 0;
@@ -895,8 +1006,9 @@ export function doughPanel() {
     }
     const rich = isRich(kind);
     s.eggs ??= 0; s.butter ??= 0;
+    s.fridge ??= !!s.cold;
     hydRow = rich ? slider('hyd', L('Mlijeko', 'Milk'), 15, 70, 1, pctFmt, null, null, '%')
-      : slider('hyd', L('Hidratacija', 'Hydration'), 50, 90, 1, pctFmt, hydHint, null, '%');
+      : slider('hyd', L('Hidratacija (voda)', 'Hydration (water)'), 50, 90, 1, pctFmt, hydHint, null, '%');
     s.autoMin ??= 30;
     autoRow = slider('autoMin', L('Autoliza traje', 'Autolyse takes'), 15, 60, 5, (v) => `${v} min`, null, null, 'min');
     autoTog = toggle(L('Autoliza (brašno i voda prije kvasca)', 'Autolyse (flour and water before the yeast)'), false, (v) => { s.auto = v; update(); save(); });
@@ -912,44 +1024,58 @@ export function doughPanel() {
           : L('puno sjemenki: kruh je teži i niži', 'lots of seeds: the loaf is heavier and lower')), null, '%'),
       rich ? null : h('div', { class: 'dg-autobox' }, autoTog, autoHint, autoRow),
     ];
-    const rise = [
-      slider('temp', L('Temperatura prostorije', 'Room temperature'), 16, 30, 1, (v) => `${v} °C`, null, null, '°C'),
-      slider('room', L('Dizanje na sobnoj temperaturi (ukupno)', 'Rising at room temperature (in all)'), kind === 'pizza' ? 2 : 1, 24, 0.5, hFmt, null, null, 'h'),
-    ];
-    coldRow = slider('coldH', L('U hladnjaku', 'In the fridge'), 8, 72, 1, hFmt, coldHint, null, 'h');
+    const tempRow = slider('temp', L('Temperatura prostorije', 'Room temperature'), 16, 30, 1, (v) => `${v} °C`, null, null, '°C');
+    // the rise by hand (in "Adjust the dough"): moving it stops the plan from setting it
+    const byHand = () => { s.riseManual = true; paintWhen(); };
+    roomRow = slider('room', L('Dizanje na sobnoj temperaturi (ukupno)', 'Rising at room temperature (in all)'), kind === 'pizza' ? 2 : 1, 24, 0.5, hFmt, null, byHand, 'h');
+    coldRow = slider('coldH', L('U hladnjaku', 'In the fridge'), 8, 72, 1, hFmt, coldHint, byHand, 'h');
+    sliders.push(...more.filter(Boolean), tempRow, roomRow, coldRow);
+    const fridgeTog = toggle(L('Koristi hladnjak – više okusa, lakše planiranje', 'Use the fridge – more flavour, easier to plan'), s.fridge, (v) => { s.fridge = v; applyPlan(); update(); save(); });
+    if (stalePlan) {
+      // a first plan (or one from a bake that is over): the first day the whole rise fits, up to three days on
+      stalePlan = false;
+      for (let i = 0; i < 3; i++) {
+        const r = planRise(kind, s, (plan.ready - Date.now()) / 60_000, s.fridge);
+        if (!r.note || plan.mode === 'now') break;
+        plan.ready += 86_400_000;
+      }
+      replan = true;
+    }
+    if (replan) applyPlan();
     coldRow.hidden = !s.cold;
-    sliders.push(...more.filter(Boolean), ...rise, coldRow);
-    const coldTog = toggle(L('Hladno dizanje u hladnjaku', 'Cold rise in the fridge'), s.cold, (v) => { s.cold = v; coldRow.hidden = !v; update(); save(); });
 
     adj = null; adjNote = '';
-    fitBlend();
+    if (s.mixManual) fitBlend(); else if (!s.blend.length || s.blend.some((b) => !have.includes(b.id))) autoMix();
     paintFlours();
     flourCells = h('div', { class: 'dg-fcells' });
     ingBox.replaceChildren(flourCells,
       cell('water', rich ? L('Mlijeko', 'Milk') : L('Voda', 'Water')), cell('eggs', L('Jaja', 'Eggs')), cell('butter', L('Maslac', 'Butter')), cell('salt', L('Sol', 'Salt')), cell('oil', L('Maslinovo ulje', 'Olive oil')),
       cell('honey', rich ? L('Šećer', 'Sugar') : L('Med ili šećer', 'Honey or sugar')), cell('seeds', L('Sjemenke', 'Seeds')), cell('dry', L('Suhi kvasac', 'Dry yeast')), cell('fresh', L('ili svježi kvasac', 'or fresh yeast')));
     for (const c of Object.values(cells)) { c.v.__v = undefined; }
+    moreBody.replaceChildren(...more.filter(Boolean),
+      h('div', { class: 'dg-byhand' }, h('strong', {}, L('Dizanje ručno', 'The rise by hand')),
+        h('small', { class: 'dg-hint' }, L('Inače se računa iz „Kada”. Pomakni klizač da ga postaviš sam.', 'Otherwise it is worked out from "When". Move a slider to set it yourself.'))),
+      roomRow, coldRow);
+    paintMore();
 
     body.replaceChildren(
       hero,
-      h('section', { class: 'dg-card', 'data-tab': 'recipe' }, h('h4', {}, L('Koliko', 'How much')), qtyBox),
-      h('section', { class: 'dg-card dg-flourcard', 'data-tab': 'recipe' }, h('div', { class: 'dg-flowhead' }, h('h4', {}, L('Brašna', 'Flours')), h('span', { class: 'dg-fbtns' },
-        h('button', { type: 'button', class: 'sh-fchip dg-tblbtn', onclick: () => flourTable(have) }, icon('list'), L('Tablica', 'Table')), haveBtn)), haveBox, flourBox, addRow, suggBox, blendInfoEl, warnBox),
-      h('section', { class: 'dg-card', 'data-tab': 'recipe' }, h('h4', {}, L('Tijesto', 'The dough')), ...more),
-      h('section', { class: 'dg-card', 'data-tab': 'recipe' }, h('h4', {}, L('Dizanje', 'Rising')), ...rise, coldTog, coldRow,
+      // ---- recipe
+      h('section', { class: 'dg-card', 'data-tab': 'recipe' }, h('h4', {}, L('Koliko', 'How much')), qtyBox, qtyNote),
+      h('section', { class: 'dg-card dg-flourcard', 'data-tab': 'recipe' }, h('h4', {}, L('Brašna', 'Flours')), haveBox, mixLine, blendInfoEl, warnBox, h('div', { class: 'dg-mixrow' }, mixBtn), mixBox),
+      h('section', { class: 'dg-card dg-whencard', 'data-tab': 'recipe' }, h('h4', {}, L('Kada', 'When')), planSeg, readyRow, fridgeTog, tempRow, whenSum, whenNote,
         h('small', { class: 'dg-hint dg-yeast' })),
+      h('section', { class: 'dg-card dg-morecard', 'data-tab': 'recipe' }, moreBtn, moreSum, moreBody),
       h('div', { class: 'dg-tabend', 'data-tab': 'recipe' },
         savedBtn,
-        h('button', { type: 'button', class: 'if-btn', onclick: () => { all[kind] = { ...KINDS[kind].d, blend: KINDS[kind].d.blend.map((b) => ({ ...b })) }; s = all[kind]; save(); build(); toast(L('Vraćeno na zadano', 'Back to the defaults'), 'info'); } }, L('Vrati zadano', 'Back to the defaults')),
+        h('button', { type: 'button', class: 'if-btn', onclick: () => { all[kind] = { ...KINDS[kind].d, blend: KINDS[kind].d.blend.map((b) => ({ ...b })) }; s = all[kind]; build(true); save(); toast(L('Vraćeno na zadano', 'Back to the defaults'), 'info'); } }, L('Vrati zadano', 'Back to the defaults')),
         nextBtn('recipe', 'weigh', L('Dalje: vaganje', 'Next: weigh'))),
+      // ---- weigh
       h('section', { class: 'dg-card dg-weighcard', 'data-tab': 'weigh' }, h('h4', {}, L('Vagaj', 'Weigh')), ingBox),
-      h('section', { class: 'dg-card dg-checkcard', 'data-tab': 'weigh' }, h('h4', {}, L('Provjera recepta', 'Recipe check')), checkBox),
       h('div', { class: 'dg-acts', 'data-tab': 'weigh' },
-        h('button', { type: 'button', class: 'if-btn is-primary', onclick: () => copyText(recipeText(makeRecipe())) }, icon('copy'), h('span', {}, L('Kopiraj recept', 'Copy the recipe'))),
-        navigator.share ? h('button', { type: 'button', class: 'if-btn', onclick: () => { const r = makeRecipe(); navigator.share({ title: r.title, text: recipeText(r) }).catch(() => {}); } }, icon('share'), h('span', {}, L('Podijeli', 'Share'))) : null,
-        h('button', { type: 'button', class: 'if-btn', onclick: () => print() }, icon('list'), h('span', {}, L('Ispiši', 'Print')))),
+        h('button', { type: 'button', class: 'if-btn is-primary dg-sharebtn', onclick: openShare }, icon('share'), h('span', {}, L('Podijeli recept', 'Share the recipe')))),
       nextBtn('weigh', 'bake', L('Dalje: pečenje', 'Next: bake')),
-      h('section', { class: 'dg-card dg-flowcard', 'data-tab': 'bake' }, h('div', { class: 'dg-flowhead' }, h('h4', {}, L('Tijek', 'The flow')), planSeg, atIn), flow),
+      // ---- bake: the steps with their times, timers and lines to tick off
       h('section', { class: 'dg-card dg-methodcard', 'data-tab': 'bake' }, h('div', { class: 'dg-flowhead' }, h('h4', {}, L('Postupak', 'Method')), progress, resetBtn), method));
     paintPlan();
     update();
@@ -1000,46 +1126,13 @@ export function doughPanel() {
       y.textContent = L(`Kvasac se računa iz vremena i temperature: ${pc(n.yeastPct)} % suhog. Duže ili hladnije dizanje = manje kvasca i više okusa.`,
         `The yeast comes from the time and temperature: ${pc(n.yeastPct)} % dry. Longer or colder rising = less yeast and more flavour.`);
     }
-    paintFlow();
+    paintWhen();
     paintMethod();
-    paintCheck();
+    paintNotes();
   }
 
-  function paintFlow() {
-    const steps = doughSteps(kind, s);
-    const total = steps.reduce((a, x) => a + x[2], 0);
-    let t = plan.mode === 'ready' ? (() => {
-      const [hh, mm] = (plan.at || '19:00').split(':').map(Number);
-      const end = new Date(); end.setHours(hh, mm, 0, 0);
-      let start = end.getTime() - total * 60_000;
-      while (start < Date.now() - 5 * 60_000) start += 86_400_000; // too late today: the next day
-      return start;
-    })() : Date.now();
-    const day = (ms) => {
-      const d0 = new Date(); d0.setHours(0, 0, 0, 0);
-      const k = Math.floor((ms - d0.getTime()) / 86_400_000);
-      return k === 0 ? '' : k === 1 ? L('sutra ', 'tomorrow ') : k === 2 ? L('prekosutra ', 'in two days ') : `${new Date(ms).toLocaleDateString(L('hr', 'en'), { weekday: 'short' })} `;
-    };
-    const clock = (ms) => `${day(ms)}${new Date(ms).toLocaleTimeString(L('hr', 'en-GB'), { hour: '2-digit', minute: '2-digit' })}`;
-    flowTimes = {};
-    const rows = steps.map(([id, name, min, wait, what], i) => {
-      const at = t; t += min * 60_000;
-      flowTimes[id] = clock(at);
-      return h('li', { class: `dg-fs is-${id}`, style: `--i:${i}` },
-        h('span', { class: 'dg-dot', 'aria-hidden': 'true' }),
-        h('span', { class: 'dg-fwhen' }, clock(at)),
-        h('span', { class: 'dg-fwhat' }, h('strong', {}, name), h('small', {}, `${dur(min)} · ${what}`)),
-        wait ? h('button', { type: 'button', class: 'icon-btn dg-timer', 'aria-label': L(`Timer: ${name}`, `Timer: ${name}`), title: L(`Timer ${dur(min)}`, `Timer ${dur(min)}`),
-          onclick: () => { addTimer(`${KINDS[kind].name()}: ${name}`, min * 60_000); toast(L(`Timer ${dur(min)}: ${name}`, `Timer ${dur(min)}: ${name}`), 'info', { action: L('Timeri', 'Timers'), onAction: () => openTimers() }); } }, icon('timer')) : null);
-    });
-    rows.push(h('li', { class: 'dg-fs is-end', style: `--i:${rows.length}` }, h('span', { class: 'dg-dot', 'aria-hidden': 'true' }),
-      h('span', { class: 'dg-fwhen' }, clock(t)), h('span', { class: 'dg-fwhat' }, h('strong', {}, kind === 'pizza' ? L('Dobar tek!', 'Enjoy!') : L('Gotovo', 'Done')), h('small', {}, L(`ukupno ${dur(total)}`, `${dur(total)} in all`)))));
-    flow.replaceChildren(...rows);
-  }
-
-  // ---- the method to follow here, step by step (no recipe needs to be made): what to weigh,
-  // then each step of the flow with its time, a timer and lines to tick off as they are done
-  let flowTimes = {};
+  // ---- the method to follow, step by step: what to weigh, then each step with its time, a timer and
+  // lines to tick off as they are done, then when it is ready
   const method = h('div', { class: 'dg-method' });
   const progress = h('small', { class: 'dg-hint dg-progress' });
   const DONE_KEY = 'dc_dough_done';
@@ -1067,8 +1160,9 @@ export function doughPanel() {
   }
   function paintMethod() {
     const done = doneOf();
+    const sc = schedule();
     const secs = [['weigh', L('Priprema', 'Getting ready'), 0, false, [weighLine(n), SOAK_TEXT(n)].filter(Boolean)],
-      ...doughSteps(kind, s).map(([id, name, min, wait]) => [id, name, min, wait, stepLines(id, n)])];
+      ...sc.steps.map(([id, name, min, wait]) => [id, name, min, wait, stepLines(id, n)])];
     let total = 0; let ticked = 0;
     method.replaceChildren(...secs.map(([id, name, min, wait, lines], i) => {
       const items = lines.map((t, j) => {
@@ -1081,13 +1175,32 @@ export function doughPanel() {
       const all = lines.length && lines.every((_, j) => done.has(`${id}:${j}`));
       return h('section', { class: `dg-msec${all ? ' is-done' : ''}`, style: `--i:${i}` },
         h('div', { class: 'dg-mhead' }, h('span', { class: 'dg-mnum' }, all ? icon('check') : String(i + 1)),
-          h('span', { class: 'dg-mname' }, h('strong', {}, name), h('small', {}, [flowTimes[id], min ? dur(min) : ''].filter(Boolean).join(' · '))),
+          h('span', { class: 'dg-mname' }, h('strong', {}, name), h('small', {}, [id in sc.at ? clock(sc.at[id]) : '', min ? dur(min) : ''].filter(Boolean).join(' · '))),
           wait ? timerBtn(name, min) : null),
         ...items);
     }));
+    method.append(h('section', { class: 'dg-msec dg-mend' },
+      h('div', { class: 'dg-mhead' }, h('span', { class: 'dg-mnum', 'aria-hidden': 'true' }, '✓'),
+        h('span', { class: 'dg-mname' }, h('strong', {}, kind === 'pizza' ? L('Dobar tek!', 'Enjoy!') : L('Gotovo', 'Done')),
+          h('small', {}, `${clock(sc.end)} · ${L(`ukupno ${dur(sc.total)}`, `${dur(sc.total)} in all`)}`)))));
     progress.textContent = ticked ? L(`${ticked} od ${total} gotovo`, `${ticked} of ${total} done`) : L('Dodirni korak kad ga napraviš', 'Tap a step when it is done');
     resetBtn.hidden = !ticked;
   }
+  // ---- share the recipe: copy it, the phone's share, or print it – one button, one small window
+  function openShare() {
+    const r = makeRecipe();
+    const dlg = h('dialog', { class: 'sheet dg-sharedlg', 'aria-label': L('Podijeli recept', 'Share the recipe') },
+      h('div', { class: 'sheet-head' }, h('h2', {}, L('Podijeli recept', 'Share the recipe')),
+        h('button', { class: 'icon-btn', type: 'button', 'aria-label': L('Zatvori', 'Close'), onclick: () => dlg.close() }, icon('close'))),
+      h('div', { class: 'sheet-body dg-sharebody' },
+        h('button', { type: 'button', class: 'if-btn is-primary dg-copy', onclick: () => { dlg.close(); copyText(recipeText(r)); } }, icon('copy'), L('Kopiraj kao tekst', 'Copy as text')),
+        navigator.share ? h('button', { type: 'button', class: 'if-btn dg-share', onclick: () => { dlg.close(); navigator.share({ title: r.title, text: recipeText(r) }).catch(() => {}); } }, icon('share'), L('Pošalji…', 'Send…')) : null,
+        h('button', { type: 'button', class: 'if-btn dg-print', onclick: () => { dlg.close(); setTimeout(() => print(), 50); } }, icon('list'), L('Ispiši (vaganje i postupak)', 'Print (weighing and method)'))));
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
   // ---- my recipes: the settings of a dough kept under a name ("Friday pizza"), to load again later
   const SAVED_KEY = 'dc_saved';
   const savedList = () => (Array.isArray(readJson(SAVED_KEY)) ? readJson(SAVED_KEY) : []).filter((r) => r && KINDS[r.kind] && r.s);
@@ -1108,7 +1221,7 @@ export function doughPanel() {
           s = all[kind];
           const add = s.blend.map((b) => b.id).filter((id) => FL[id] && !have.includes(id));
           if (add.length) have = [...have, ...add]; // its flours count as in the house
-          save(); build(); dlg.close(); setTab('recipe');
+          build(true); save(); dlg.close(); setTab('recipe');
           toast(L(`Učitano: ${r.name}`, `Loaded: ${r.name}`), 'info');
         } }, L('Učitaj', 'Load')),
         h('button', { type: 'button', class: 'icon-btn dg-svdel', 'aria-label': L(`Obriši ${r.name}`, `Delete ${r.name}`), onclick: () => {

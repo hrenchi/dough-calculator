@@ -1,16 +1,16 @@
 # Kalkulator tijesta · Dough calculator
 
-Pizza, kruh, focaccia i brioš peciva iz nekoliko klizača – brašna koja imaš, hidratacija, sol, ulje, med, temperatura prostorije i sati dizanja. Kvasac se računa iz vremena i temperature, temperatura vode iz prostorije, a koraci se slažu u tijek (kreni sad ili „gotovo u…”) s timerom na svakom čekanju.
+Pizza, kruh, focaccia i brioš peciva: reci koliko, označi brašna koja imaš i kad želiš jesti – mješavina, voda, dizanje i kvasac se izračunaju, a koraci se slože s vremenom i timerom na svakom čekanju.
 
-Pizza, bread, focaccia and brioche rolls from a few sliders – the flours you have, hydration, salt, oil, honey, the room's temperature and the hours of rising. The yeast is worked out from the time and temperature, the water's temperature from the room, and the steps are laid out as a timeline (start now, or ready at a time) with a timer on each wait.
+Pizza, bread, focaccia and brioche rolls: say how much, tick the flours you have and when you want to eat – the mix, the water, the rise and the yeast are worked out, and the steps are laid out with their times and a timer on each wait.
 
-- Mješavina brašna prema cilju (mekano i prozračno, hrskavo, hranjivo…), tablica brašna s proteinima, vlaknima i pepelom · Flour mix by goal, a flour table with protein, fibre and ash
-- Raspon za svaki sastojak, kratko objašnjenje ispod klizača, „Provjera recepta” · A range per ingredient, a short note under each slider, a recipe check
-- Autoliza kad treba, namakanje sjemenki, postupak koji se odkvačuje · Autolyse when it helps, soaked seeds, a method you tick off
-- Tri kartice: **Recept** (podešavanje), **Vaganje** (količine i provjera), **Pečenje** (tijek i postupak) · Three tabs: Recipe, Weigh, Bake
+- Tri kartice: **Recept** (koliko, brašna, kada), **Vaganje** (količine), **Pečenje** (koraci s vremenom, timerom i kvačicama) · Three tabs: Recipe (how much, flours, when), Weigh (the amounts), Bake (the steps with times, timers and ticks)
+- „Gotovo u…” s hladnjakom ili bez – dizanje se izračuna samo · "Ready at…", with the fridge or without – the rise is worked out for you
+- Označena brašna biraju mješavinu; ručno, prema cilju i tablica brašna pod „Promijeni mješavinu” · The flours you tick pick the mix; by hand, by goal and the flour table under "Change the mix"
+- „Prilagodi tijesto” (zatvoreno dok ne zatreba): voda, sol, ulje, med, sjemenke, autoliza, dizanje ručno – s rasponom i objašnjenjem za svaki · "Adjust the dough" (closed until wanted): each amount with its range and a note
 - Kruh u lijevanom loncu, kalupu ili na limu; **Moji recepti** – postavke spremljene pod imenom · Bread in a pot, a loaf tin or on a tray; My recipes – settings saved under a name
-- Kuhinjski timeri, kopiraj / podijeli / ispiši recept · Kitchen timers; copy, share or print the recipe
-- Hrvatski i engleski, tamna i svijetla tema · Croatian and English, dark and light theme
+- Podijeli recept: kopiraj, pošalji ili ispiši (vaganje i postupak) · Share the recipe: copy, send or print (weighing and method)
+- Hrvatski i engleski; boje prate svijetlu ili tamnu temu uređaja · Croatian and English; the colours follow the device's light or dark setting
 
 **Privatnost · Privacy:** sve se računa u pregledniku; ništa se ne šalje nikamo, nema kolačića ni analitike. Postavke i timeri ostaju na uređaju (localStorage). CSP dopušta samo vlastite datoteke. · Everything runs in the browser; nothing is sent anywhere, no cookies, no analytics. Settings and timers stay on the device. The CSP allows only the app's own files.
 
@@ -47,7 +47,7 @@ npm install && npx playwright install chromium
 npm test
 ```
 
-`tests/run.cjs` serves the folder, checks the numbers (dough, yeast, flours, autolyse, recipe check, brioche, seeds) and the page in headless Chromium: typing, kinds, copy recipe, timers, theme and language, no horizontal scroll, offline, and that no request leaves the app. CI runs the same on every push and PR.
+`tests/run.cjs` serves the folder, checks the numbers (dough, yeast, flours, autolyse, recipe check, the rise plan, brioche, seeds) and the page in headless Chromium: typing, kinds, tabs, flours, "ready at", copy and print, timers, colours and language, saved recipes, no horizontal scroll, offline and a slow network, and that no request leaves the app. CI runs the same on every push and PR.
 
 ## Datoteke · Files
 
