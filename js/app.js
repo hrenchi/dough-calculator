@@ -7,7 +7,7 @@ import { L, LANG, h, icon, setLang, readJson, writeJson } from './base.js';
 import { doughPanel } from './dough.js';
 import { timersButton } from './timers.js';
 
-export const VERSION = '1.0.5';
+export const VERSION = '1.0.6';
 
 // ---- theme: auto (the device's), dark or light
 const THEME_KEY = 'dc_theme';
@@ -18,7 +18,7 @@ function applyTheme() {
   const root = document.documentElement;
   if (theme === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = theme;
   const light = theme === 'light' || (theme === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
-  meta?.setAttribute('content', light ? '#FAF5EC' : '#1A1410');
+  meta?.setAttribute('content', light ? '#F6EFE0' : '#1B2220');
 }
 applyTheme();
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', applyTheme);
