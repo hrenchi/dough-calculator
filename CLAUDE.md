@@ -8,6 +8,6 @@ A standalone static web app: no build step, plain ES modules, an offline service
 - Keep the method text generic (stand mixer or by hand), with no brand names.
 
 ## Every change
-1. Bump `VERSION` in `js/app.js` and the `CACHE` name in `sw.js` (same `major.minor.patch`); a new file also goes into `FILES` in `sw.js`.
+1. Bump `VERSION` in `js/app.js`, the `CACHE` name in `sw.js` and `version` in `package.json` / `package-lock.json` (same `major.minor.patch`; CI fails if they differ). A new file also goes into `FILES` in `sw.js` (the Pages build fails if one is not published).
 2. Syntax: `for f in js/*.js sw.js; do node --input-type=module --check < $f; done`
 3. Tests: `node tests/run.cjs` → must end "Sve prošlo (N)". CI runs the same.

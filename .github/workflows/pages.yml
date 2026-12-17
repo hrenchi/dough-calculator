@@ -1,4 +1,5 @@
-# Publishes the app to GitHub Pages after the tests pass on main.
+# Publishes the app to GitHub Pages after the tests pass on main
+# (or by hand: Actions → pages → Run workflow, from main only).
 # One-time setup: Settings → Pages → Source: GitHub Actions.
 name: pages
 on:
@@ -9,15 +10,18 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    # only a push to main of this repository that passed the tests, or a run by hand from main
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
         with:
@@ -26,6 +30,15 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html styles.css sw.js manifest.webmanifest LICENSE js icons _site/
+      - name: Every file of the offline copy is published
+        run: |
+          node -e '
+            const fs = require("fs");
+            const list = fs.readFileSync("sw.js", "utf8").match(/const FILES = \[([^\]]*)\]/)[1].match(/"[^"]*"|\x27[^\x27]*\x27/g).map((s) => s.slice(1, -1));
+            const missing = list.map((f) => (f === "./" ? "./index.html" : f)).filter((f) => !fs.existsSync("_site/" + f));
+            if (!list.length || missing.length) { console.error("Not in _site:", missing); process.exit(1); }
+            console.log(list.length + " files ok");
+          '
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
@@ -33,6 +46,10 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}

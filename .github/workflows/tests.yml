@@ -3,19 +3,36 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  # a newer push to the same branch or PR replaces the run that is still going
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Syntax
         run: for f in js/*.js sw.js; do node --input-type=module --check < "$f"; done && node --check tests/run.cjs
+      - name: Versions match (app, offline copy, package)
+        run: |
+          node -e '
+            const fs = require("fs");
+            const app = fs.readFileSync("js/app.js", "utf8").match(/VERSION = .(\d+\.\d+\.\d+)./)?.[1];
+            const sw = fs.readFileSync("sw.js", "utf8").match(/CACHE = .dough-v(\d+\.\d+\.\d+)./)?.[1];
+            const pkg = require("./package.json").version;
+            const lock = require("./package-lock.json").version;
+            console.log({ app, sw, pkg, lock });
+            if (!app || new Set([app, sw, pkg, lock]).size !== 1) { console.error("Bump VERSION in js/app.js, CACHE in sw.js and the version in package.json / package-lock.json together."); process.exit(1); }
+          '
       - name: Install Playwright
-        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: Tests
         run: npm test
