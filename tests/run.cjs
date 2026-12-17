@@ -130,6 +130,21 @@ async function check(name, fn) {
     return true;
   });
 
+  await check('kartice: Recept · Vaganje · Pečenje, otvorena se pamti', async () => {
+    const shown = () => page.evaluate(() => [...document.querySelectorAll('.dg-body > [data-tab]')].filter((e) => e.offsetParent).map((e) => e.dataset.tab));
+    const a = await shown();
+    if (!a.length || a.some((t) => t !== 'recipe')) return 'recept: ' + a;
+    await page.click('.dg-tab[data-to="bake"]'); await page.waitForTimeout(150);
+    const b = await shown();
+    if (!b.length || b.some((t) => t !== 'bake')) return 'pečenje: ' + b;
+    if (!/1\.120 g/.test(await page.textContent('.dg-hero'))) return 'iznos ne stoji iznad kartica';
+    await page.click('.dg-tab[data-to="recipe"]');
+    await page.click('.dg-next[data-tab="recipe"]'); await page.waitForTimeout(150);
+    const sel = await page.getAttribute('.dg-tab[aria-selected="true"]', 'data-to');
+    const kept = await page.evaluate(() => localStorage.getItem('dc_tab'));
+    return (sel === 'weigh' && kept === '"weigh"') || `odabrano ${sel}, zapamćeno ${kept}`;
+  });
+
   await check('provjera recepta: zadano je dobro', async () => {
     const t = await page.textContent('.dg-checkcard');
     return /Recept je dobar/.test(t) || t;
@@ -137,6 +152,7 @@ async function check(name, fn) {
 
   await check('kopiraj recept: naslov, sastojci, postupak', async () => {
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base.replace(/\/$/, '') });
+    await page.click('.dg-tab[data-to="weigh"]');
     await page.click('.dg-acts .is-primary'); await page.waitForTimeout(300);
     const txt = await page.evaluate(() => navigator.clipboard.readText());
     if (!/Tijesto za pizzu \(4 × 280 g/.test(txt) || !/Sastojci:/.test(txt) || !/• \d+ g brašna Tip 00/.test(txt) || !/Postupak:/.test(txt) || !/Pećnica: .*275 °C/.test(txt)) return txt.slice(0, 400);
@@ -144,6 +160,7 @@ async function check(name, fn) {
   });
 
   await check('timer iz tijeka: dodan, gumb u zaglavlju odbrojava', async () => {
+    await page.click('.dg-tab[data-to="bake"]'); await page.waitForTimeout(150);
     const btn = await page.$('.dg-flow .dg-fs button, .dg-flow button.dg-tbtn');
     if (!btn) return 'nema gumba timera u tijeku';
     await btn.click(); await page.waitForTimeout(1300);

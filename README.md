@@ -7,6 +7,7 @@ Pizza, bread, focaccia and brioche rolls from a few sliders – the flours you h
 - Mješavina brašna prema cilju (mekano i prozračno, hrskavo, hranjivo…), tablica brašna s proteinima, vlaknima i pepelom · Flour mix by goal, a flour table with protein, fibre and ash
 - Raspon za svaki sastojak, kratko objašnjenje ispod klizača, „Provjera recepta” · A range per ingredient, a short note under each slider, a recipe check
 - Autoliza kad treba, namakanje sjemenki, postupak koji se odkvačuje · Autolyse when it helps, soaked seeds, a method you tick off
+- Tri kartice: **Recept** (podešavanje), **Vaganje** (količine i provjera), **Pečenje** (tijek i postupak) · Three tabs: Recipe, Weigh, Bake
 - Kuhinjski timeri, kopiraj / podijeli / ispiši recept · Kitchen timers; copy, share or print the recipe
 - Hrvatski i engleski, tamna i svijetla tema · Croatian and English, dark and light theme
 

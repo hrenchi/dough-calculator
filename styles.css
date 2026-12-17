@@ -647,3 +647,42 @@ dialog.sheet { border-radius: var(--r-panel); border: 1px solid var(--line); }
   .dc-head h1 { font-size: 20px; }
   .dg-kind > span { font-size: 15px; }
 }
+
+/* ---- the three tabs (Recipe · Weigh · Bake), a bar at the bottom of the screen.
+   On screen only the open tab's parts show; printing shows the whole recipe. */
+@media screen {
+  .dg-body:not([data-tab="recipe"]) > [data-tab="recipe"],
+  .dg-body:not([data-tab="weigh"]) > [data-tab="weigh"],
+  .dg-body:not([data-tab="bake"]) > [data-tab="bake"] { display: none; }
+}
+.dg-tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  padding: 4px max(8px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -3px 0 var(--panel), 0 -4px 0 color-mix(in srgb, var(--gold) 45%, transparent), 0 -10px 30px rgba(24, 12, 4, .08);
+}
+.dg-tab {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  min-height: 56px; padding: 6px 4px 4px; color: var(--muted); text-align: center;
+  font: 400 15px/1.1 var(--display); letter-spacing: .01em;
+}
+.dg-tab .icon { width: 24px; height: 24px; stroke-width: 1.5; }
+.dg-tab[aria-selected="true"] { color: var(--crust-text, var(--crust)); }
+.dg-tab[aria-selected="true"]::before { content: ''; position: absolute; top: -4px; left: 28%; right: 28%; height: 2px; background: var(--crust); }
+.dg-tab:active { transform: scale(.97); }
+.dg-tabdot { position: absolute; top: 6px; left: calc(50% + 10px); width: 9px; height: 9px; border-radius: 50%; background: var(--heat); box-shadow: 0 0 0 2px var(--panel); }
+.dc-main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.dc-foot { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+.dc-main + .dc-foot { margin-top: -64px; }
+.dg-next { align-self: flex-end; gap: 10px; padding: 11px 20px; border-color: var(--crust); color: var(--crust-text, var(--crust)); font: 400 17px/1.1 var(--display); }
+.dg-next:hover { background: color-mix(in srgb, var(--crust) 8%, transparent); border-color: var(--crust); }
+@media (min-width: 760px) {
+  .dg-next, .dg-weighcard { grid-column: 1 / -1; justify-self: end; }
+  .dg-weighcard { justify-self: stretch; }
+  .dg-tabs { left: 50%; right: auto; transform: translateX(-50%); width: min(560px, 100%); bottom: 12px; border: 1px solid var(--line); border-radius: var(--r-panel); padding-bottom: 4px; }
+}
+@media print {
+  .dg-tabs, .dg-next { display: none !important; }
+}

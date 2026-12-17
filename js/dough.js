@@ -475,6 +475,29 @@ export function doughPanel() {
 
   const root = h('div', { class: 'dg' });
 
+  // ---- three tabs, for the three times you look at it: setting up the recipe, at the scale, and baking
+  const TAB_KEY = 'dc_tab';
+  const TABS = [
+    ['recipe', 'recipe', () => L('Recept', 'Recipe')],
+    ['weigh', 'scale', () => L('Vaganje', 'Weigh')],
+    ['bake', 'oven', () => L('Pečenje', 'Bake')],
+  ];
+  let tab = TABS.some(([t]) => t === readJson(TAB_KEY)) ? readJson(TAB_KEY) : 'recipe';
+  let checkWarns = 0;
+  const tabBar = h('nav', { class: 'dg-tabs', role: 'tablist', 'aria-label': L('Dijelovi', 'Parts') });
+  const paintTabs = () => tabBar.replaceChildren(...TABS.map(([t, ic, name]) => h('button', {
+    type: 'button', role: 'tab', class: 'dg-tab', 'data-to': t, 'aria-selected': String(t === tab),
+    onclick: () => setTab(t),
+  }, icon(ic), h('span', {}, name()), t === 'weigh' && checkWarns ? h('i', { class: 'dg-tabdot', 'aria-label': L('provjera recepta ima napomene', 'the recipe check has notes') }) : null)));
+  function setTab(t) {
+    if (t !== tab) { tab = t; writeJson(TAB_KEY, t); }
+    body.dataset.tab = tab;
+    paintTabs();
+    scrollTo({ top: 0 });
+  }
+  // the button at the end of a tab that leads on to the next one
+  const nextBtn = (from, to, text) => h('button', { type: 'button', class: 'if-btn dg-next', 'data-tab': from, onclick: () => setTab(to) }, h('span', {}, text), h('span', { 'aria-hidden': 'true' }, '→'));
+
   // ---- the kind
   const kinds = h('div', { class: 'dg-kinds', role: 'radiogroup', 'aria-label': L('Vrsta tijesta', 'Kind of dough') });
   const paintKinds = () => kinds.replaceChildren(...Object.entries(KINDS).map(([k, v]) => h('button', {
@@ -794,6 +817,8 @@ export function doughPanel() {
   function paintCheck() {
     const list = checkRecipe(kind, s, have);
     checkBox.classList.toggle('is-ok', !list.length);
+    const warns = list.filter((x) => x.lvl !== 'tip').length;
+    if (warns !== checkWarns) { checkWarns = warns; paintTabs(); }
     checkBox.replaceChildren(...(list.length
       ? [h('p', { class: 'dg-checkhead' }, icon('alert'), h('strong', {}, L(list.some((x) => x.lvl === 'bad') ? 'Recept ovako neće dobro uspjeti:' : 'Recept će uspjeti, ali pazi:', list.some((x) => x.lvl === 'bad') ? 'This recipe won’t work well as it is:' : 'This recipe will work, but mind:'))),
         ...list.map((x) => h('p', { class: `dg-warn is-${x.lvl}` }, icon('alert'), h('span', {}, x.text)))]
@@ -865,26 +890,29 @@ export function doughPanel() {
 
     body.replaceChildren(
       hero,
-      h('section', { class: 'dg-card' }, h('h4', {}, L('Koliko', 'How much')), qtyBox),
-      h('section', { class: 'dg-card dg-flourcard' }, h('div', { class: 'dg-flowhead' }, h('h4', {}, L('Brašna', 'Flours')), h('span', { class: 'dg-fbtns' },
+      h('section', { class: 'dg-card', 'data-tab': 'recipe' }, h('h4', {}, L('Koliko', 'How much')), qtyBox),
+      h('section', { class: 'dg-card dg-flourcard', 'data-tab': 'recipe' }, h('div', { class: 'dg-flowhead' }, h('h4', {}, L('Brašna', 'Flours')), h('span', { class: 'dg-fbtns' },
         h('button', { type: 'button', class: 'sh-fchip dg-tblbtn', onclick: () => flourTable(have) }, icon('list'), L('Tablica', 'Table')), haveBtn)), haveBox, flourBox, addRow, suggBox, blendInfoEl, warnBox),
-      h('section', { class: 'dg-card' }, h('h4', {}, L('Vagaj', 'Weigh')), ingBox),
-      h('section', { class: 'dg-card' }, h('h4', {}, L('Tijesto', 'The dough')), ...more),
-      h('section', { class: 'dg-card' }, h('h4', {}, L('Dizanje', 'Rising')), ...rise, coldTog, coldRow,
+      h('section', { class: 'dg-card', 'data-tab': 'recipe' }, h('h4', {}, L('Tijesto', 'The dough')), ...more),
+      h('section', { class: 'dg-card', 'data-tab': 'recipe' }, h('h4', {}, L('Dizanje', 'Rising')), ...rise, coldTog, coldRow,
         h('small', { class: 'dg-hint dg-yeast' })),
-      h('section', { class: 'dg-card dg-flowcard' }, h('div', { class: 'dg-flowhead' }, h('h4', {}, L('Tijek', 'The flow')), planSeg, atIn), flow),
-      h('section', { class: 'dg-card dg-methodcard' }, h('div', { class: 'dg-flowhead' }, h('h4', {}, L('Postupak', 'Method')), progress, resetBtn), method),
-      h('section', { class: 'dg-card dg-checkcard' }, h('h4', {}, L('Provjera recepta', 'Recipe check')), checkBox),
-      h('div', { class: 'dg-acts' },
+      nextBtn('recipe', 'weigh', L('Dalje: vaganje', 'Next: weigh')),
+      h('section', { class: 'dg-card dg-weighcard', 'data-tab': 'weigh' }, h('h4', {}, L('Vagaj', 'Weigh')), ingBox),
+      h('section', { class: 'dg-card dg-checkcard', 'data-tab': 'weigh' }, h('h4', {}, L('Provjera recepta', 'Recipe check')), checkBox),
+      h('div', { class: 'dg-acts', 'data-tab': 'weigh' },
         h('button', { type: 'button', class: 'if-btn is-primary', onclick: () => copyText(recipeText(makeRecipe())) }, icon('copy'), h('span', {}, L('Kopiraj recept', 'Copy the recipe'))),
         navigator.share ? h('button', { type: 'button', class: 'if-btn', onclick: () => { const r = makeRecipe(); navigator.share({ title: r.title, text: recipeText(r) }).catch(() => {}); } }, icon('share'), h('span', {}, L('Podijeli', 'Share'))) : null,
         h('button', { type: 'button', class: 'if-btn', onclick: () => print() }, icon('list'), h('span', {}, L('Ispiši', 'Print'))),
-        h('button', { type: 'button', class: 'if-btn', onclick: () => { all[kind] = { ...KINDS[kind].d, blend: KINDS[kind].d.blend.map((b) => ({ ...b })) }; s = all[kind]; save(); build(); } }, L('Vrati zadano', 'Back to the defaults'))));
+        h('button', { type: 'button', class: 'if-btn', onclick: () => { all[kind] = { ...KINDS[kind].d, blend: KINDS[kind].d.blend.map((b) => ({ ...b })) }; s = all[kind]; save(); build(); } }, L('Vrati zadano', 'Back to the defaults'))),
+      nextBtn('weigh', 'bake', L('Dalje: pečenje', 'Next: bake')),
+      h('section', { class: 'dg-card dg-flowcard', 'data-tab': 'bake' }, h('div', { class: 'dg-flowhead' }, h('h4', {}, L('Tijek', 'The flow')), planSeg, atIn), flow),
+      h('section', { class: 'dg-card dg-methodcard', 'data-tab': 'bake' }, h('div', { class: 'dg-flowhead' }, h('h4', {}, L('Postupak', 'Method')), progress, resetBtn), method));
     paintPlan();
     update();
   }
-  const body = h('div', { class: 'dg-body' });
-  root.append(kinds, body);
+  const body = h('div', { class: 'dg-body', 'data-tab': tab });
+  root.append(kinds, body, tabBar);
+  paintTabs();
 
   let n = null;
   function update() {
