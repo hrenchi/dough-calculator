@@ -243,7 +243,8 @@ const INFO = {
   autoMin: { what: () => L('Autoliza: brašno upija vodu i gluten se razvija sam – manje miješenja.', 'Autolyse: the flour takes up the water and the gluten forms by itself – less kneading.'),
     low: () => L('Kraće od 20 minuta jedva ima učinka.', 'Under 20 minutes it hardly does anything.'),
     high: () => L('Dulje od toga ne pomaže, a tijesto se može početi kiseliti.', 'Longer does not help, and the dough can start to sour.') },
-  flour: { what: () => L('Sve ostalo se računa iz brašna.', 'Everything else follows the flour.') },
+  flour: { what: () => L('Kreni od brašna: voda, sol, ulje i kvasac računaju se kao postotak njegove težine (pekarski postotci) – više brašna znači više svega, a tijesto ostaje isto.',
+    'Start with the flour: the water, salt, oil and yeast are worked out as a share of its weight (baker’s percentages) – more flour means more of everything, and the dough stays the same.') },
 };
 // brioche: the same keys mean milk and sugar, and it has eggs and butter
 const INFO_RICH = {
@@ -291,7 +292,7 @@ export function checkRecipe(kind, s, have = []) {
   const eff = effHours(s);
   if (1.8 / Math.max(eff, 0.5) > 1.5) out.push({ lvl: 'warn', where: 'yeast', text: L('Prekratko dizanje: treba puno kvasca, tijesto miriše na kvasac i ima malo okusa – produlji dizanje.', 'A very short rise: it needs a lot of yeast, the dough tastes of yeast and has little flavour – rise it longer.') });
   if (1.8 / eff < 0.04) out.push({ lvl: 'warn', where: 'yeast', text: L('Jako dugo dizanje: kvasca je tako malo da ga je teško izvagati i lako se predigne – skrati ga ili hladnije.', 'A very long rise: so little yeast that it is hard to weigh and over-rises easily – shorten it or go colder.') });
-  if (kind === 'bread' && s.by === 'flour' && s.flour > 500) out.push({ lvl: 'warn', where: 'size', text: L('Više od 500 g brašna ne stane u lonac od 3 L – uzmi veći lonac ili napravi dvije štruce.', 'More than 500 g of flour doesn’t fit the 3 L pot – use a bigger pot or make two loaves.') });
+  if (kind === 'bread' && s.by === 'flour' && s.flour > 500) out.push({ lvl: 'warn', where: 'size', text: L('Više od 500 g brašna je prevelika štruca za lijevani lonac od 3 L (u kojem se kruh peče) – uzmi lonac od 5 L ili napravi dvije štruce.', 'Over 500 g of flour makes too big a loaf for a 3 L cast-iron pot (the bread bakes in it) – use a 5 L pot or make two loaves.') });
   return out;
 }
 
@@ -858,7 +859,9 @@ export function doughPanel() {
     } else {
       s.by = 'flour';
       const fl = slider('flour', L('Brašno', 'Flour'), 200, 1500, 10, (v) => `${gr(v)} g`,
-        kind === 'bread' ? (v) => (v <= 400 ? L('idealno za lonac od 3 L', 'just right for the 3 L pot') : v <= 500 ? L('lonac od 3 L: gornja granica', '3 L pot: the most it takes') : L('treba veći lonac ili dvije štruce', 'needs a bigger pot or two loaves'))
+        kind === 'bread' ? (v) => (v <= 400 ? L('jedna štruca za lijevani lonac od 3 L s poklopcem – kruh se peče u njemu', 'one loaf for a 3 L cast-iron pot with a lid – the bread bakes in it')
+          : v <= 500 ? L('najviše što stane u lonac od 3 L – s loncem od 4–5 L je lakše', 'the most a 3 L pot takes – a 4–5 L pot is easier')
+            : L('prevelika štruca za lonac od 3 L: uzmi lonac od 5 L ili napravi dvije štruce', 'too big a loaf for a 3 L pot: use a 5 L pot or make two loaves'))
           : (v) => (v <= 350 ? L('okrugli kalup Ø 26 cm', 'round tin Ø 26 cm') : v <= 600 ? L('lim 30 × 40 cm', 'tray 30 × 40 cm') : L('veliki lim ili dva', 'a big tray or two')), null, 'g');
       sliders.push(fl);
       qtyBox.replaceChildren(fl);
