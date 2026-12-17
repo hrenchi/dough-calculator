@@ -24,10 +24,10 @@ then open http://localhost:8080/. (Opened straight from the disk as `file://` th
 
 ## Hosting
 
-Copy the folder (everything except `tests/`, `.github/`, `package.json`) to any static host:
+Copy the folder (everything except `tests/`, `.github/`, `package.json`, `package-lock.json`) to any static host:
 
 - **Home Assistant:** to `/config/www/dough/`, open `https://<your-ha>/local/dough/index.html`.
-- **GitHub Pages:** Settings → Pages → Deploy from branch `main` / root. (For a private repository Pages needs a paid GitHub plan; otherwise make the repo public or use another host.)
+- **GitHub Pages:** the `pages` workflow publishes the app after the tests pass on `main`. Once: Settings → Pages → Source: **GitHub Actions**. (For a private repository Pages needs a paid GitHub plan.)
 - Netlify, Cloudflare Pages, any web server.
 
 It has to be served over **https** (or localhost) for the offline copy and "Add to home screen" to work.
