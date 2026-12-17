@@ -17,7 +17,7 @@ const KEY = 'dc_dough';
 // the kinds and what each starts with (percentages of the flour = baker's percentages)
 const KINDS = {
   pizza: {
-    name: () => L('Pizza', 'Pizza'), ic: 'flame',
+    name: () => L('Pizza', 'Pizza'), ic: 'pizza',
     d: { by: 'balls', balls: 4, ball: 250, flour: 600, hyd: 65, salt: 2.8, oil: 2, honey: 0, seeds: 0, blend: [{ id: 'tip00', pct: 85 }, { id: 'manitoba', pct: 15 }], room: 4, cold: true, coldH: 24, temp: 22 },
   },
   bread: {
@@ -25,7 +25,7 @@ const KINDS = {
     d: { by: 'flour', balls: 1, ball: 650, flour: 400, hyd: 72, salt: 2, oil: 0, honey: 1, seeds: 0, blend: [{ id: 'tip00', pct: 40 }, { id: 'manitoba', pct: 60 }], room: 2.5, cold: false, coldH: 12, temp: 23 },
   },
   focaccia: {
-    name: () => L('Focaccia', 'Focaccia'), ic: 'grill',
+    name: () => L('Focaccia', 'Focaccia'), ic: 'focaccia',
     d: { by: 'flour', balls: 1, ball: 900, flour: 500, hyd: 80, salt: 2.5, oil: 4, honey: 0, seeds: 0, blend: [{ id: 'tip00', pct: 50 }, { id: 'manitoba', pct: 50 }], room: 3, cold: false, coldH: 12, temp: 23 },
   },
   // brioche rolls: an enriched dough – milk (hyd), eggs, butter and sugar (honey) instead of water and oil
@@ -486,7 +486,7 @@ export function doughPanel() {
   const totalEl = h('strong', { class: 'dg-total' });
   const totalSub = h('small', {});
   const bar = h('div', { class: 'dg-bar', 'aria-hidden': 'true' });
-  const BAR = [['flour', 'var(--dg-flour)'], ['water', 'var(--cool)'], ['salt', 'var(--text)'], ['oil', 'var(--ok)'], ['honey', 'var(--heat)'], ['eggs', '#F2C94C'], ['butter', '#F6E7A8'], ['seeds', '#8A6A3B'], ['dry', 'var(--lamp)']];
+  const BAR = [['flour', 'var(--dg-flour)'], ['water', 'var(--cool)'], ['salt', 'var(--text)'], ['oil', 'var(--ok)'], ['honey', 'var(--heat)'], ['eggs', '#F2C94C'], ['butter', '#F6E7A8'], ['seeds', '#8A6A3B'], ['dry', 'var(--crust)']];
   const segs = Object.fromEntries(BAR.map(([k, c]) => [k, h('span', { style: `background:${c}` })]));
   bar.append(...Object.values(segs));
   const hero = h('div', { class: 'dg-hero' }, h('div', { class: 'dg-sum' }, totalEl, totalSub), bar);
@@ -693,7 +693,7 @@ export function doughPanel() {
       setBlend([...s.blend.map((b) => ({ id: b.id, pct: (b.pct * k) / 100 })), { id, pct: 20 }], true);
       paintFlours(); update(); save();
     } }, icon('plus'), FL[id].name())),
-    h('button', { type: 'button', class: 'sh-fchip dg-sugg', 'aria-expanded': String(!suggBox.hidden), onclick: suggest }, icon('sparkle'), L('Predloži mješavinu', 'Suggest a mix')));
+    h('button', { type: 'button', class: 'sh-fchip dg-sugg', 'aria-expanded': String(!suggBox.hidden), onclick: suggest }, icon('wheat'), L('Predloži mješavinu', 'Suggest a mix')));
     haveBox.replaceChildren(h('small', { class: 'dg-hint' }, L('Označi brašna koja imaš u kući – mješavina i voda se prilagode njima:', 'Mark the flours you have at home – the mix and the water follow them:')),
       h('div', { class: 'dg-havechips' }, ...FLOURS.map((f) => h('button', {
         type: 'button', class: 'dg-hchip', 'aria-pressed': String(have.includes(f.id)),

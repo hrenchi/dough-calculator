@@ -7,7 +7,7 @@ import { L, LANG, h, icon, setLang, readJson, writeJson } from './base.js';
 import { doughPanel } from './dough.js';
 import { timersButton } from './timers.js';
 
-export const VERSION = '1.0.4';
+export const VERSION = '1.0.5';
 
 // ---- theme: auto (the device's), dark or light
 const THEME_KEY = 'dc_theme';
@@ -18,7 +18,7 @@ function applyTheme() {
   const root = document.documentElement;
   if (theme === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = theme;
   const light = theme === 'light' || (theme === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
-  meta?.setAttribute('content', light ? '#EEF1F7' : '#131B2E');
+  meta?.setAttribute('content', light ? '#FAF5EC' : '#1A1410');
 }
 applyTheme();
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', applyTheme);
@@ -28,7 +28,7 @@ const themeBtn = h('button', { class: 'dc-hbtn', type: 'button', 'aria-label': t
   writeJson(THEME_KEY, theme); applyTheme(); paintTheme();
 } });
 function paintTheme() {
-  themeBtn.replaceChildren(icon(theme === 'light' ? 'sun' : theme === 'dark' ? 'moon' : 'sparkle'));
+  themeBtn.replaceChildren(icon(theme === 'light' ? 'sun' : theme === 'dark' ? 'moon' : 'auto'));
   themeBtn.setAttribute('aria-label', themeName()); themeBtn.title = themeName();
 }
 paintTheme();
