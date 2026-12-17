@@ -707,3 +707,18 @@ dialog.sheet { border-radius: var(--r-panel); border: 1px solid var(--line); }
 .dg-tabend .dg-next { margin-left: auto; }
 @media (min-width: 760px) { .dg-tabend { grid-column: 1 / -1; } }
 @media print { .dg-tabend { display: none !important; } }
+
+/* bread: what it bakes in */
+.dg-panrow { flex-wrap: wrap; }
+.dg-pan button { min-height: 36px; padding: 0 14px; font-size: 14px; }
+
+/* my recipes */
+.dg-savedbtn .icon { width: 18px; height: 18px; }
+.dg-svsave { display: flex; gap: 8px; margin: 6px 0 10px; }
+.dg-svsave .ed-input { flex: 1; min-width: 0; }
+.dg-svbtn { flex: none; }
+.dg-svlist { display: flex; flex-direction: column; }
+.dg-svrow { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px dotted color-mix(in srgb, var(--text) 30%, transparent); }
+.dg-svinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dg-svinfo strong { font: 400 18px/1.2 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg-svinfo small { color: var(--muted); font-size: 12.5px; }

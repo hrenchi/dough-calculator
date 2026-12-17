@@ -22,7 +22,7 @@ const KINDS = {
   },
   bread: {
     name: () => L('Kruh', 'Bread'), ic: 'bread',
-    d: { by: 'flour', balls: 1, ball: 650, flour: 400, hyd: 72, salt: 2, oil: 0, honey: 1, seeds: 0, blend: [{ id: 'tip00', pct: 40 }, { id: 'manitoba', pct: 60 }], room: 2.5, cold: false, coldH: 12, temp: 23 },
+    d: { by: 'flour', balls: 1, ball: 650, flour: 400, hyd: 72, salt: 2, oil: 0, honey: 1, seeds: 0, blend: [{ id: 'tip00', pct: 40 }, { id: 'manitoba', pct: 60 }], room: 2.5, cold: false, coldH: 12, temp: 23, pan: 'pot' },
   },
   focaccia: {
     name: () => L('Focaccia', 'Focaccia'), ic: 'focaccia',
@@ -36,6 +36,22 @@ const KINDS = {
 };
 // for brioche the dough's water is milk and the sweet is sugar
 const isRich = (kind) => kind === 'brioche';
+// what the bread bakes in: a cast-iron pot with a lid (the default), a loaf tin, or free-form on a tray
+export const PANS = {
+  pot: { name: () => L('Lonac', 'Pot'), most: 500, oven: 230,
+    hint: (v) => (v <= 400 ? L('jedna štruca za lijevani lonac od 3 L s poklopcem – kruh se peče u njemu', 'one loaf for a 3 L cast-iron pot with a lid – the bread bakes in it')
+      : v <= 500 ? L('najviše što stane u lonac od 3 L – s loncem od 4–5 L je lakše', 'the most a 3 L pot takes – a 4–5 L pot is easier')
+        : L('prevelika štruca za lonac od 3 L: uzmi lonac od 5 L ili napravi dvije štruce', 'too big a loaf for a 3 L pot: use a 5 L pot or make two loaves')),
+    big: () => L('Više od 500 g brašna je prevelika štruca za lijevani lonac od 3 L (u kojem se kruh peče) – uzmi lonac od 5 L ili napravi dvije štruce.', 'Over 500 g of flour makes too big a loaf for a 3 L cast-iron pot (the bread bakes in it) – use a 5 L pot or make two loaves.') },
+  tin: { name: () => L('Kalup', 'Loaf tin'), most: 550, oven: 220,
+    hint: (v) => (v <= 350 ? L('mali kalup za kruh, ~25 cm', 'a small loaf tin, ~25 cm') : v <= 550 ? L('obični kalup za kruh, ~30 cm', 'a standard loaf tin, ~30 cm')
+      : L('previše za jedan kalup: dva kalupa', 'too much for one tin: use two tins')),
+    big: () => L('Više od 550 g brašna ne stane u jedan kalup od 30 cm – podijeli tijesto u dva kalupa.', 'Over 550 g of flour doesn’t fit one 30 cm tin – divide the dough between two tins.') },
+  tray: { name: () => L('Lim', 'Tray'), most: 1000, oven: 240,
+    hint: (v) => (v <= 600 ? L('jedna slobodno oblikovana štruca na limu', 'one free-form loaf on a tray') : L('dvije štruce na limu ili jedna velika', 'two loaves on a tray, or one big one')),
+    big: () => L('Više od 1 kg brašna je teško oblikovati u jednu štrucu – napravi dvije.', 'Over 1 kg of flour is hard to shape into one loaf – make two.') },
+};
+const panOf = (s) => PANS[s.pan] ?? PANS.pot;
 
 // ---------------------------------------------------------------------
 // the flours: how strong (W), how much water each takes against Tip 00 (abs, % points),
@@ -292,7 +308,7 @@ export function checkRecipe(kind, s, have = []) {
   const eff = effHours(s);
   if (1.8 / Math.max(eff, 0.5) > 1.5) out.push({ lvl: 'warn', where: 'yeast', text: L('Prekratko dizanje: treba puno kvasca, tijesto miriše na kvasac i ima malo okusa – produlji dizanje.', 'A very short rise: it needs a lot of yeast, the dough tastes of yeast and has little flavour – rise it longer.') });
   if (1.8 / eff < 0.04) out.push({ lvl: 'warn', where: 'yeast', text: L('Jako dugo dizanje: kvasca je tako malo da ga je teško izvagati i lako se predigne – skrati ga ili hladnije.', 'A very long rise: so little yeast that it is hard to weigh and over-rises easily – shorten it or go colder.') });
-  if (kind === 'bread' && s.by === 'flour' && s.flour > 500) out.push({ lvl: 'warn', where: 'size', text: L('Više od 500 g brašna je prevelika štruca za lijevani lonac od 3 L (u kojem se kruh peče) – uzmi lonac od 5 L ili napravi dvije štruce.', 'Over 500 g of flour makes too big a loaf for a 3 L cast-iron pot (the bread bakes in it) – use a 5 L pot or make two loaves.') });
+  if (kind === 'bread' && s.by === 'flour' && s.flour > panOf(s).most) out.push({ lvl: 'warn', where: 'size', text: panOf(s).big() });
   return out;
 }
 
@@ -407,8 +423,15 @@ export function doughSteps(kind, s) {
     const bulk = Math.round(r * 0.65);
     out.push(['bulk', L('Dizanje i preklapanje', 'Rising and folding'), bulk, true, L('Preklopi nakon 30 min', 'Fold after 30 min')]);
     if (s.cold) out.push(['cold', L('U hladnjaku', 'In the fridge'), s.coldH * 60, true, L('Zatvoreno, preko noći', 'Covered, overnight')]);
-    out.push(['proof', L('Oblikovanje i drugo dizanje', 'Shaping and second rise'), Math.max(30, r - bulk), true, L('Zadnjih 30 min grij lonac na 240 °C', 'Heat the pot at 240 °C for the last 30 min')]);
-    out.push(['bake', L('Pečenje u loncu', 'Baking in the pot'), 40, true, L('20 min s poklopcem, 15–20 bez', '20 min with the lid, 15–20 without')]);
+    const pan = s.pan in PANS ? s.pan : 'pot';
+    out.push(['proof', L('Oblikovanje i drugo dizanje', 'Shaping and second rise'), Math.max(30, r - bulk), true, {
+      pot: L('Zadnjih 30 min grij lonac na 240 °C', 'Heat the pot at 240 °C for the last 30 min'),
+      tin: L('U kalupu, dok ne izađe iznad ruba; zadnjih 20 min pećnica na 220 °C', 'In the tin, until it domes above the rim; oven at 220 °C for the last 20 min'),
+      tray: L('Na limu s papirom; zadnjih 30 min pećnica na 240 °C', 'On a tray with paper; oven at 240 °C for the last 30 min') }[pan]]);
+    out.push(['bake', { pot: L('Pečenje u loncu', 'Baking in the pot'), tin: L('Pečenje u kalupu', 'Baking in the tin'), tray: L('Pečenje na limu', 'Baking on the tray') }[pan], 40, true, {
+      pot: L('20 min s poklopcem, 15–20 bez', '20 min with the lid, 15–20 without'),
+      tin: L('220 °C, 35–40 min, s parom prvih 10 min', '220 °C, 35–40 min, with steam for the first 10 min'),
+      tray: L('240 °C s parom 15 min, pa 220 °C još 20–25', '240 °C with steam for 15 min, then 220 °C for 20–25 more') }[pan]]);
     out.push(['cool', L('Hlađenje', 'Cooling'), 45, true, L('Na rešetki, prije rezanja', 'On a rack, before cutting')]);
   } else {
     const bulk = Math.round(r * 0.6);
@@ -859,12 +882,16 @@ export function doughPanel() {
     } else {
       s.by = 'flour';
       const fl = slider('flour', L('Brašno', 'Flour'), 200, 1500, 10, (v) => `${gr(v)} g`,
-        kind === 'bread' ? (v) => (v <= 400 ? L('jedna štruca za lijevani lonac od 3 L s poklopcem – kruh se peče u njemu', 'one loaf for a 3 L cast-iron pot with a lid – the bread bakes in it')
-          : v <= 500 ? L('najviše što stane u lonac od 3 L – s loncem od 4–5 L je lakše', 'the most a 3 L pot takes – a 4–5 L pot is easier')
-            : L('prevelika štruca za lonac od 3 L: uzmi lonac od 5 L ili napravi dvije štruce', 'too big a loaf for a 3 L pot: use a 5 L pot or make two loaves'))
+        kind === 'bread' ? (v) => panOf(s).hint(v)
           : (v) => (v <= 350 ? L('okrugli kalup Ø 26 cm', 'round tin Ø 26 cm') : v <= 600 ? L('lim 30 × 40 cm', 'tray 30 × 40 cm') : L('veliki lim ili dva', 'a big tray or two')), null, 'g');
       sliders.push(fl);
-      qtyBox.replaceChildren(fl);
+      // bread: what it bakes in – the size hint, the steps and the oven follow
+      const panSeg = kind === 'bread' ? h('div', { class: 'dg-step dg-panrow' }, h('span', {}, L('Pečem u', 'Baking in')),
+        h('div', { class: 'pd-seg dg-pan', role: 'radiogroup', 'aria-label': L('Pečem u', 'Baking in') }, ...Object.entries(PANS).map(([k, p]) => h('button', {
+          type: 'button', role: 'radio', 'data-pan': k, 'aria-checked': String((s.pan in PANS ? s.pan : 'pot') === k),
+          onclick: () => { s.pan = k; panSeg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.pan === k))); fl.__paint(); update(); save(); },
+        }, p.name())))) : null;
+      qtyBox.replaceChildren(...[panSeg, fl].filter(Boolean));
     }
     const rich = isRich(kind);
     s.eggs ??= 0; s.butter ??= 0;
@@ -912,6 +939,7 @@ export function doughPanel() {
       h('section', { class: 'dg-card', 'data-tab': 'recipe' }, h('h4', {}, L('Dizanje', 'Rising')), ...rise, coldTog, coldRow,
         h('small', { class: 'dg-hint dg-yeast' })),
       h('div', { class: 'dg-tabend', 'data-tab': 'recipe' },
+        savedBtn,
         h('button', { type: 'button', class: 'if-btn', onclick: () => { all[kind] = { ...KINDS[kind].d, blend: KINDS[kind].d.blend.map((b) => ({ ...b })) }; s = all[kind]; save(); build(); toast(L('Vraćeno na zadano', 'Back to the defaults'), 'info'); } }, L('Vrati zadano', 'Back to the defaults')),
         nextBtn('recipe', 'weigh', L('Dalje: vaganje', 'Next: weigh'))),
       h('section', { class: 'dg-card dg-weighcard', 'data-tab': 'weigh' }, h('h4', {}, L('Vagaj', 'Weigh')), ingBox),
@@ -1060,6 +1088,59 @@ export function doughPanel() {
     progress.textContent = ticked ? L(`${ticked} od ${total} gotovo`, `${ticked} of ${total} done`) : L('Dodirni korak kad ga napraviš', 'Tap a step when it is done');
     resetBtn.hidden = !ticked;
   }
+  // ---- my recipes: the settings of a dough kept under a name ("Friday pizza"), to load again later
+  const SAVED_KEY = 'dc_saved';
+  const savedList = () => (Array.isArray(readJson(SAVED_KEY)) ? readJson(SAVED_KEY) : []).filter((r) => r && KINDS[r.kind] && r.s);
+  const savedName = () => {
+    const x = doughNumbers(kind, s);
+    return kind === 'bread' || kind === 'focaccia' ? `${KINDS[kind].name()} ${gr(x.flour)} g` : `${KINDS[kind].name()} ${s.balls} × ${gr(x.piece)} g`;
+  };
+  function openSaved() {
+    const nameIn = h('input', { type: 'text', class: 'ed-input dg-svname', maxlength: 40, value: savedName(), 'aria-label': L('Naziv recepta', 'Recipe name'), autocomplete: 'off' });
+    const listEl = h('div', { class: 'dg-svlist' });
+    const paint = () => {
+      const list = savedList();
+      listEl.replaceChildren(...(list.length ? list.map((r) => h('div', { class: 'dg-svrow' },
+        h('span', { class: 'dg-svinfo' }, h('strong', {}, r.name), h('small', {}, `${KINDS[r.kind].name()} · ${new Date(r.at).toLocaleDateString(L('hr', 'en-GB'))}`)),
+        h('button', { type: 'button', class: 'if-btn is-primary dg-svload', onclick: () => {
+          kind = r.kind;
+          all[kind] = JSON.parse(JSON.stringify(r.s));
+          s = all[kind];
+          const add = s.blend.map((b) => b.id).filter((id) => FL[id] && !have.includes(id));
+          if (add.length) have = [...have, ...add]; // its flours count as in the house
+          save(); build(); dlg.close(); setTab('recipe');
+          toast(L(`Učitano: ${r.name}`, `Loaded: ${r.name}`), 'info');
+        } }, L('Učitaj', 'Load')),
+        h('button', { type: 'button', class: 'icon-btn dg-svdel', 'aria-label': L(`Obriši ${r.name}`, `Delete ${r.name}`), onclick: () => {
+          writeJson(SAVED_KEY, savedList().filter((q) => q.id !== r.id)); paint(); paintSavedBtn();
+          toast(L(`Obrisano: ${r.name}`, `Deleted: ${r.name}`), 'info', { action: L('Vrati', 'Undo'), onAction: () => { writeJson(SAVED_KEY, [r, ...savedList()]); paint(); paintSavedBtn(); } });
+        } }, icon('trash'))))
+        : [h('p', { class: 'dg-hint' }, L('Još nema spremljenih recepata.', 'No saved recipes yet.'))]));
+    };
+    const doSave = () => {
+      const name = nameIn.value.trim() || savedName();
+      const list = savedList().filter((q) => q.name !== name); // the same name: replaced
+      writeJson(SAVED_KEY, [{ id: `r${Date.now().toString(36)}`, name, kind, s: JSON.parse(JSON.stringify(s)), at: Date.now() }, ...list]);
+      paint(); paintSavedBtn();
+      toast(L(`Spremljeno: ${name}`, `Saved: ${name}`), 'info');
+    };
+    nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doSave(); } });
+    const dlg = h('dialog', { class: 'sheet dg-svdlg', 'aria-label': L('Moji recepti', 'My recipes') },
+      h('div', { class: 'sheet-head' }, h('h2', {}, L('Moji recepti', 'My recipes')),
+        h('button', { class: 'icon-btn', type: 'button', 'aria-label': L('Zatvori', 'Close'), onclick: () => dlg.close() }, icon('close'))),
+      h('div', { class: 'sheet-body' },
+        h('p', { class: 'dg-hint' }, L('Spremi ove postavke pod imenom i kasnije ih učitaj jednim dodirom. Ostaju samo na ovom uređaju.', 'Keep these settings under a name and load them later with one tap. They stay on this device only.')),
+        h('div', { class: 'dg-svsave' }, nameIn, h('button', { type: 'button', class: 'if-btn is-primary dg-svbtn', onclick: doSave }, icon('plus'), L('Spremi', 'Save'))),
+        listEl));
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.append(dlg);
+    paint();
+    dlg.showModal();
+  }
+  const savedBtn = h('button', { type: 'button', class: 'if-btn dg-savedbtn', onclick: openSaved }, icon('recipe'), h('span', {}));
+  const paintSavedBtn = () => { const n = savedList().length; savedBtn.querySelector('span').textContent = n ? L(`Moji recepti (${n})`, `My recipes (${n})`) : L('Spremi recept', 'Save the recipe'); };
+  paintSavedBtn();
+
   const resetBtn = h('button', { type: 'button', class: 'sh-fchip', onclick: () => { doneAll[kind] = []; writeJson(DONE_KEY, doneAll); paintMethod(); } }, L('Počni ispočetka', 'Start over'));
 
   // ---- the numbers as a recipe (plain text, to copy, share or keep)
@@ -1102,9 +1183,9 @@ export function doughPanel() {
     const notes = L(`Iz kalkulatora tijesta: brašna ${mix}; hidratacija ${s.hyd} %, sol ${pc(s.salt)} %, ulje ${pc(s.oil)} %${s.seeds > 0 ? `, sjemenke ${pc(s.seeds)} %` : ''}, kvasac ${pc(x.yeastPct)} % suhog, prostorija ${s.temp} °C, ${dur(s.room * 60)} na sobnoj${s.cold ? ` + ${dur(s.coldH * 60)} u hladnjaku` : ''}.`,
       `From the dough calculator: flours ${mix}; hydration ${s.hyd} %, salt ${pc(s.salt)} %, oil ${pc(s.oil)} %${s.seeds > 0 ? `, seeds ${pc(s.seeds)} %` : ''}, yeast ${pc(x.yeastPct)} % dry, room ${s.temp} °C, ${dur(s.room * 60)} at room temperature${s.cold ? ` + ${dur(s.coldH * 60)} in the fridge` : ''}.`);
     const oven = { pizza: { mode: L('Gornji i donji grijač', 'Top and bottom heat'), temp: '275', time: '6–8 min' },
-      bread: { mode: L('Gornji i donji grijač', 'Top and bottom heat'), temp: '230', time: '40 min' },
+      bread: { mode: L('Gornji i donji grijač', 'Top and bottom heat'), temp: String(panOf(s).oven), time: '40 min' },
       focaccia: { mode: L('Gornji i donji grijač', 'Top and bottom heat'), temp: '230', time: '25 min' } }[kind];
-    return { title, servings: kind === 'pizza' ? s.balls : '', time: dur(doughSteps(kind, s).reduce((a, q) => a + q[2], 0)), ingredients: ing, steps, notes, oven, pan: kind === 'focaccia' ? L('Pleh 30 × 40 cm', 'A 30 × 40 cm tray') : '' };
+    return { title, servings: kind === 'pizza' ? s.balls : '', time: dur(doughSteps(kind, s).reduce((a, q) => a + q[2], 0)), ingredients: ing, steps, notes, oven, pan: kind === 'focaccia' ? L('Pleh 30 × 40 cm', 'A 30 × 40 cm tray') : kind === 'bread' ? { pot: L('Lijevani lonac od 3 L s poklopcem', 'A 3 L cast-iron pot with a lid'), tin: L('Kalup za kruh, ~30 cm', 'A loaf tin, ~30 cm'), tray: L('Lim s papirom za pečenje', 'A tray with baking paper') }[s.pan in PANS ? s.pan : 'pot'] : '' };
   }
 
   build();
@@ -1174,12 +1255,28 @@ const STEP_TEXT = {
     bulk: [L('Prebaci tijesto u nauljenu posudu i hermetički je zatvori.', 'Put the dough into an oiled bowl and close it tightly.'),
       L('Nakon 30 minuta vlažnim rukama preklopi tijesto sa sve 4 strane.', 'After 30 minutes fold the dough from all 4 sides with wet hands.')],
     cold: [L('Stavi zatvorenu posudu u hladnjak.', 'Put the closed bowl into the fridge.')],
-    proof: [L('Istresi tijesto na pobrašnjenu površinu, preklopi ga kao pismo i zategni u okruglu štrucu.', 'Tip the dough onto a floured surface, fold it like a letter and tighten it into a round loaf.'),
-      L('Stavi štrucu na papir za pečenje i pokrij krpom.', 'Put the loaf on baking paper and cover it with a cloth.'),
-      L('Zadnjih 30 minuta zagrij prazan gusani lonac s poklopcem na 240 °C.', 'For the last 30 minutes heat the empty cast-iron pot with its lid at 240 °C.')],
-    bake: [L('Zareži kruh i za papir ga spusti u vreli lonac.', 'Score the loaf and lower it into the hot pot by the paper.'),
-      L('Peci 20 minuta s poklopcem na 230 °C, pa bez poklopca na 220 °C još 15–20 minuta.', 'Bake for 20 minutes with the lid at 230 °C, then without it at 220 °C for another 15–20 minutes.')],
-    cool: [L('Izvadi kruh iz lonca i ostavi ga na rešetki prije rezanja.', 'Take the loaf out of the pot and leave it on a rack before cutting.')],
+    proof: {
+      pot: [L('Istresi tijesto na pobrašnjenu površinu, preklopi ga kao pismo i zategni u okruglu štrucu.', 'Tip the dough onto a floured surface, fold it like a letter and tighten it into a round loaf.'),
+        L('Stavi štrucu na papir za pečenje i pokrij krpom.', 'Put the loaf on baking paper and cover it with a cloth.'),
+        L('Zadnjih 30 minuta zagrij prazan lijevani lonac s poklopcem na 240 °C.', 'For the last 30 minutes heat the empty cast-iron pot with its lid at 240 °C.')],
+      tin: [L('Istresi tijesto na pobrašnjenu površinu, razvuci ga u pravokutnik i čvrsto ga smotaj u valjak dug kao kalup.', 'Tip the dough onto a floured surface, press it into a rectangle and roll it up tightly into a log as long as the tin.'),
+        L('Stavi ga spojem prema dolje u nauljen kalup (ili obložen papirom) i pokrij.', 'Put it seam side down into an oiled (or paper-lined) tin and cover it.'),
+        L('Neka se diže dok ne izađe 1–2 cm iznad ruba; zadnjih 20 minuta zagrij pećnicu na 220 °C s praznim limom na dnu.', 'Let it rise until it domes 1–2 cm above the rim; for the last 20 minutes heat the oven to 220 °C with an empty tray at the bottom.')],
+      tray: [L('Istresi tijesto na pobrašnjenu površinu, preklopi ga kao pismo i zategni u okruglu ili dugu štrucu.', 'Tip the dough onto a floured surface, fold it like a letter and tighten it into a round or long loaf.'),
+        L('Stavi je na lim s papirom za pečenje, pospi brašnom i pokrij krpom.', 'Put it on a tray with baking paper, dust it with flour and cover it with a cloth.'),
+        L('Zadnjih 30 minuta zagrij pećnicu na 240 °C s praznim limom na dnu.', 'For the last 30 minutes heat the oven to 240 °C with an empty tray at the bottom.')],
+    }[s.pan in PANS ? s.pan : 'pot'],
+    bake: {
+      pot: [L('Zareži kruh i za papir ga spusti u vreli lonac.', 'Score the loaf and lower it into the hot pot by the paper.'),
+        L('Peci 20 minuta s poklopcem na 230 °C, pa bez poklopca na 220 °C još 15–20 minuta.', 'Bake for 20 minutes with the lid at 230 °C, then without it at 220 °C for another 15–20 minutes.')],
+      tin: [L('Zareži kruh po dužini, stavi kalup u pećnicu i ulij šalicu kipuće vode u lim na dnu (para).', 'Score the loaf along its length, put the tin in the oven and pour a cup of boiling water into the tray at the bottom (steam).'),
+        L('Peci 35–40 minuta na 220 °C; izvađen iz kalupa, kruh zvuči šuplje kad kucneš po dnu.', 'Bake for 35–40 minutes at 220 °C; out of the tin, the loaf sounds hollow when you tap its bottom.')],
+      tray: [L('Zareži kruh, stavi lim u pećnicu i ulij šalicu kipuće vode u lim na dnu (para).', 'Score the loaf, put the tray in the oven and pour a cup of boiling water into the tray at the bottom (steam).'),
+        L('Peci 15 minuta na 240 °C, pa izvadi lim s vodom i peci na 220 °C još 20–25 minuta, do tamnozlatne kore.', 'Bake for 15 minutes at 240 °C, then take out the water tray and bake at 220 °C for 20–25 more minutes, until the crust is deep golden.')],
+    }[s.pan in PANS ? s.pan : 'pot'],
+    cool: [{ pot: L('Izvadi kruh iz lonca i ostavi ga na rešetki prije rezanja.', 'Take the loaf out of the pot and leave it on a rack before cutting.'),
+      tin: L('Izvadi kruh iz kalupa odmah i ostavi ga na rešetki prije rezanja.', 'Take the loaf out of the tin straight away and leave it on a rack before cutting.'),
+      tray: L('Ostavi kruh na rešetki prije rezanja.', 'Leave the loaf on a rack before cutting.') }[s.pan in PANS ? s.pan : 'pot']],
   })[id] ?? [],
   focaccia: (id, s, x) => ({
     mix: MIX_TEXT(x),

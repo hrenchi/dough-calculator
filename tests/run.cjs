@@ -7,7 +7,9 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-const server = http.createServer((req, res) => {
+let slowMs = 0; // the slow-network test makes the server this slow
+const server = http.createServer(async (req, res) => {
+  if (slowMs) await new Promise((ok) => setTimeout(ok, slowMs));
   const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const f = path.join(ROOT, u.endsWith('/') ? u + 'index.html' : u);
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
@@ -173,6 +175,37 @@ async function check(name, fn) {
     } finally { await page.emulateMedia({ media: 'screen' }); }
   });
 
+  await check('kruh u kalupu ili na limu: koraci, pećnica i granica veličine', async () => {
+    await page.click('.dg-tab[data-to="recipe"]');
+    await page.click('.dg-kinds button >> nth=1'); await page.waitForTimeout(200);
+    await page.click('.dg-pan [data-pan="tin"]'); await page.waitForTimeout(200);
+    const flow = await page.textContent('.dg-flow');
+    if (!/U kalupu/.test(flow) || !/Pečenje u kalupu/.test(flow)) return 'tijek: ' + flow.slice(0, 200);
+    const method = await page.textContent('.dg-methodcard');
+    if (!/kalup/.test(method) || /lijevani lonac/.test(method)) return 'postupak još spominje lonac';
+    const hint = await page.textContent('.dg-qty');
+    if (!/kalup za kruh/.test(hint)) return 'savjet: ' + hint;
+    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('dc_dough')).bread.pan);
+    await page.click('.dg-pan [data-pan="pot"]'); await page.click('.dg-kinds button >> nth=0'); await page.waitForTimeout(200);
+    return kept === 'tin' || 'nije zapamćeno: ' + kept;
+  });
+
+  await check('moji recepti: spremi, promijeni, učitaj natrag', async () => {
+    await page.click('.dg-tab[data-to="recipe"]');
+    await page.click('.dg-savedbtn'); await page.waitForSelector('.dg-svdlg');
+    await page.fill('.dg-svname', 'Petak'); await page.click('.dg-svbtn'); await page.waitForTimeout(150);
+    const rows = await page.$$eval('.dg-svrow strong', (x) => x.map((e) => e.textContent));
+    await page.keyboard.press('Escape');
+    if (rows.join() !== 'Petak') return 'popis: ' + rows;
+    const before = await page.textContent('.dg-hero');
+    await page.click('.dg-stepbtns button >> nth=1'); await page.waitForTimeout(600); // one pizza more
+    if ((await page.textContent('.dg-hero')) === before) return 'promjena se ne vidi';
+    await page.click('.dg-savedbtn'); await page.click('.dg-svload'); await page.waitForTimeout(600);
+    const after = await page.textContent('.dg-hero');
+    const btn = await page.textContent('.dg-savedbtn');
+    return (after === before && /\(1\)/.test(btn)) || `nakon učitavanja: ${after} (prije ${before}), gumb ${btn}`;
+  });
+
   await check('provjera recepta: zadano je dobro', async () => {
     const t = await page.textContent('.dg-checkcard');
     return /Recept je dobar/.test(t) || t;
@@ -220,6 +253,18 @@ async function check(name, fn) {
     try { await p2.reload(); await p2.waitForSelector('.dg-hero', { timeout: 5000 }); } finally { await ctx.setOffline(false); }
     await p2.close();
     return true;
+  });
+
+  await check('spora mreža: nakon 2,5 s spremljena kopija', async () => {
+    const p2 = await ctx.newPage();
+    await p2.goto(base); await p2.evaluate(() => navigator.serviceWorker.ready);
+    await p2.reload(); await p2.waitForSelector('.dg-hero');
+    slowMs = 8000;
+    const t0 = Date.now();
+    try { await p2.reload({ timeout: 15000 }); await p2.waitForSelector('.dg-hero', { timeout: 15000 }); } finally { slowMs = 0; }
+    const took = Date.now() - t0;
+    await p2.close();
+    return took < 5000 || `otvaranje je trajalo ${took} ms`;
   });
 
   await check('bez grešaka i bez zahtjeva prema vani', () => (errors.length || outside.length ? JSON.stringify({ errors, outside }) : true));
