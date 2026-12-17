@@ -1,0 +1,60 @@
+name: Greška · Bug report
+description: Nešto ne radi ili računa krivo · Something doesn't work or works out wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Hvala! Možeš pisati hrvatski ili engleski. Ne stavljaj osobne podatke (ime, adresu, e-mail) u prijavu – vidljiva je svima.
+        Thanks! Croatian or English is fine. Please don't put personal data (name, address, email) in the report – it is public.
+  - type: textarea
+    id: what
+    attributes:
+      label: Što se dogodilo? · What happened?
+      description: I što si očekivao/la · And what you expected instead
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Koraci · Steps to reproduce
+      description: Vrsta tijesta, klizači, gumbi… · Kind of dough, sliders, buttons…
+      placeholder: |
+        1. Pizza, 4 loptice, 65 %, 24 h…
+        2. …
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Dio aplikacije · Part of the app
+      options:
+        - Izračun (količine, kvasac, voda) · Numbers (amounts, yeast, water)
+        - Brašna i mješavina · Flours and the mix
+        - Tijek i postupak · Timeline and method
+        - Timeri · Timers
+        - Kopiraj / podijeli / ispiši · Copy / share / print
+        - Izgled, jezik, tema · Look, language, theme
+        - Offline / instalacija · Offline / install
+        - Drugo · Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Verzija · Version
+      description: Dno stranice, npr. v1.0.2 · At the bottom of the page, e.g. v1.0.2
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Uređaj i preglednik · Device and browser
+      placeholder: iPhone 15, Safari / Android, Chrome / Windows, Firefox
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Snimka zaslona ili ostalo · Screenshot or anything else
+      description: Neobavezno · Optional

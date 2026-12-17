@@ -1,0 +1,14 @@
+{
+  "name": "dough-calculator",
+  "version": "1.0.2",
+  "private": true,
+  "description": "Dough calculator – a static web app, no build step. Only the tests use npm.",
+  "scripts": {
+    "test": "node tests/run.cjs",
+    "serve": "python3 -m http.server 8080"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  },
+  "license": "MIT"
+}
