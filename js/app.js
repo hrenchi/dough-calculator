@@ -7,7 +7,7 @@ import { L, LANG, h, icon, setLang, readJson, writeJson } from './base.js';
 import { doughPanel } from './dough.js';
 import { timersButton } from './timers.js';
 
-export const VERSION = '1.0.3';
+export const VERSION = '1.0.4';
 
 // ---- theme: auto (the device's), dark or light
 const THEME_KEY = 'dc_theme';
