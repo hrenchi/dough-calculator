@@ -145,6 +145,34 @@ async function check(name, fn) {
     return (sel === 'weigh' && kept === '"weigh"') || `odabrano ${sel}, zapamćeno ${kept}`;
   });
 
+  await check('kartice: strelice na tipkovnici, ploča zna svoju karticu', async () => {
+    await page.focus('.dg-tab[aria-selected="true"]');
+    await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100);
+    const sel = await page.getAttribute('.dg-tab[aria-selected="true"]', 'data-to');
+    const focused = await page.evaluate(() => document.activeElement?.dataset.to);
+    const panel = await page.getAttribute('#dg-panel', 'aria-labelledby');
+    await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(100);
+    return (sel === 'bake' && focused === 'bake' && panel === 'dg-tab-bake') || `odabrano ${sel}, fokus ${focused}, ploča ${panel}`;
+  });
+
+  await check('ispis: vrsta, iznos, vaganje i postupak vidljivi; bez klizača', async () => {
+    await page.emulateMedia({ media: 'print' });
+    try {
+      return await page.evaluate(() => {
+        const vis = (el) => el && getComputedStyle(el).display !== 'none' && Number(getComputedStyle(el).opacity) > 0.99;
+        if (!vis(document.querySelector('.dg-kind[aria-checked="true"]'))) return 'vrsta se ne ispisuje';
+        const cells = [...document.querySelectorAll('.dg-weighcard .dg-ing')].filter((c) => !c.hidden);
+        if (!cells.length || !cells.every(vis)) return 'vaganje prazno ili prozirno';
+        // the amounts printed are the ones in the method (not a number caught halfway)
+        const flour = cells[0].querySelector('strong').textContent.trim();
+        if (!document.querySelector('.dg-methodcard').textContent.includes(flour)) return `vaganje ${flour} ≠ postupak`;
+        if (!vis(document.querySelector('.dg-methodcard')) || !vis(document.querySelector('.dg-msec'))) return 'postupak se ne ispisuje';
+        const sliders = [...document.querySelectorAll('.dg-range')].filter((r) => r.offsetParent);
+        return !sliders.length || `${sliders.length} klizača u ispisu`;
+      });
+    } finally { await page.emulateMedia({ media: 'screen' }); }
+  });
+
   await check('provjera recepta: zadano je dobro', async () => {
     const t = await page.textContent('.dg-checkcard');
     return /Recept je dobar/.test(t) || t;

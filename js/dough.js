@@ -438,7 +438,8 @@ function glide(el, v, fmt) {
   const from = Number.isFinite(el.__v) ? el.__v : v;
   el.__v = v;
   cancelAnimationFrame(el.__raf);
-  if (from === v || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmt(v); return; }
+  // not on screen (another tab), or no motion wanted: the new value at once – never a number caught halfway
+  if (from === v || !el.offsetParent || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmt(v); return; }
   const t0 = performance.now();
   const step = (t) => {
     const k = Math.min(1, (t - t0) / 280);
@@ -486,12 +487,23 @@ export function doughPanel() {
   let checkWarns = 0;
   const tabBar = h('nav', { class: 'dg-tabs', role: 'tablist', 'aria-label': L('Dijelovi', 'Parts') });
   const paintTabs = () => tabBar.replaceChildren(...TABS.map(([t, ic, name]) => h('button', {
-    type: 'button', role: 'tab', class: 'dg-tab', 'data-to': t, 'aria-selected': String(t === tab),
+    type: 'button', role: 'tab', class: 'dg-tab', id: `dg-tab-${t}`, 'data-to': t, 'aria-controls': 'dg-panel',
+    'aria-selected': String(t === tab), tabindex: t === tab ? '0' : '-1',
     onclick: () => setTab(t),
   }, icon(ic), h('span', {}, name()), t === 'weigh' && checkWarns ? h('i', { class: 'dg-tabdot', 'aria-label': L('provjera recepta ima napomene', 'the recipe check has notes') }) : null)));
+  // ← → (and Home / End) move between the tabs
+  tabBar.addEventListener('keydown', (e) => {
+    const i = TABS.findIndex(([t]) => t === tab);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key];
+    if (to == null) return;
+    e.preventDefault();
+    setTab(TABS[(to + TABS.length) % TABS.length][0]);
+    tabBar.querySelector(`[data-to="${tab}"]`)?.focus();
+  });
   function setTab(t) {
     if (t !== tab) { tab = t; writeJson(TAB_KEY, t); }
     body.dataset.tab = tab;
+    body.setAttribute('aria-labelledby', `dg-tab-${tab}`);
     paintTabs();
     scrollTo({ top: 0 });
   }
@@ -896,21 +908,22 @@ export function doughPanel() {
       h('section', { class: 'dg-card', 'data-tab': 'recipe' }, h('h4', {}, L('Tijesto', 'The dough')), ...more),
       h('section', { class: 'dg-card', 'data-tab': 'recipe' }, h('h4', {}, L('Dizanje', 'Rising')), ...rise, coldTog, coldRow,
         h('small', { class: 'dg-hint dg-yeast' })),
-      nextBtn('recipe', 'weigh', L('Dalje: vaganje', 'Next: weigh')),
+      h('div', { class: 'dg-tabend', 'data-tab': 'recipe' },
+        h('button', { type: 'button', class: 'if-btn', onclick: () => { all[kind] = { ...KINDS[kind].d, blend: KINDS[kind].d.blend.map((b) => ({ ...b })) }; s = all[kind]; save(); build(); toast(L('Vraćeno na zadano', 'Back to the defaults'), 'info'); } }, L('Vrati zadano', 'Back to the defaults')),
+        nextBtn('recipe', 'weigh', L('Dalje: vaganje', 'Next: weigh'))),
       h('section', { class: 'dg-card dg-weighcard', 'data-tab': 'weigh' }, h('h4', {}, L('Vagaj', 'Weigh')), ingBox),
       h('section', { class: 'dg-card dg-checkcard', 'data-tab': 'weigh' }, h('h4', {}, L('Provjera recepta', 'Recipe check')), checkBox),
       h('div', { class: 'dg-acts', 'data-tab': 'weigh' },
         h('button', { type: 'button', class: 'if-btn is-primary', onclick: () => copyText(recipeText(makeRecipe())) }, icon('copy'), h('span', {}, L('Kopiraj recept', 'Copy the recipe'))),
         navigator.share ? h('button', { type: 'button', class: 'if-btn', onclick: () => { const r = makeRecipe(); navigator.share({ title: r.title, text: recipeText(r) }).catch(() => {}); } }, icon('share'), h('span', {}, L('Podijeli', 'Share'))) : null,
-        h('button', { type: 'button', class: 'if-btn', onclick: () => print() }, icon('list'), h('span', {}, L('Ispiši', 'Print'))),
-        h('button', { type: 'button', class: 'if-btn', onclick: () => { all[kind] = { ...KINDS[kind].d, blend: KINDS[kind].d.blend.map((b) => ({ ...b })) }; s = all[kind]; save(); build(); } }, L('Vrati zadano', 'Back to the defaults'))),
+        h('button', { type: 'button', class: 'if-btn', onclick: () => print() }, icon('list'), h('span', {}, L('Ispiši', 'Print')))),
       nextBtn('weigh', 'bake', L('Dalje: pečenje', 'Next: bake')),
       h('section', { class: 'dg-card dg-flowcard', 'data-tab': 'bake' }, h('div', { class: 'dg-flowhead' }, h('h4', {}, L('Tijek', 'The flow')), planSeg, atIn), flow),
       h('section', { class: 'dg-card dg-methodcard', 'data-tab': 'bake' }, h('div', { class: 'dg-flowhead' }, h('h4', {}, L('Postupak', 'Method')), progress, resetBtn), method));
     paintPlan();
     update();
   }
-  const body = h('div', { class: 'dg-body', 'data-tab': tab });
+  const body = h('div', { class: 'dg-body', id: 'dg-panel', role: 'tabpanel', 'aria-labelledby': `dg-tab-${tab}`, 'data-tab': tab });
   root.append(kinds, body, tabBar);
   paintTabs();
 

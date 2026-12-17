@@ -673,9 +673,9 @@ dialog.sheet { border-radius: var(--r-panel); border: 1px solid var(--line); }
 .dg-tab[aria-selected="true"]::before { content: ''; position: absolute; top: -4px; left: 28%; right: 28%; height: 2px; background: var(--crust); }
 .dg-tab:active { transform: scale(.97); }
 .dg-tabdot { position: absolute; top: 6px; left: calc(50% + 10px); width: 9px; height: 9px; border-radius: 50%; background: var(--heat); box-shadow: 0 0 0 2px var(--panel); }
-.dc-main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.dc-main { padding-bottom: 32px; }
+/* the footer ends above the tab bar */
 .dc-foot { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
-.dc-main + .dc-foot { margin-top: -64px; }
 .dg-next { align-self: flex-end; gap: 10px; padding: 11px 20px; border-color: var(--crust); color: var(--crust-text, var(--crust)); font: 400 17px/1.1 var(--display); }
 .dg-next:hover { background: color-mix(in srgb, var(--crust) 8%, transparent); border-color: var(--crust); }
 @media (min-width: 760px) {
@@ -683,6 +683,27 @@ dialog.sheet { border-radius: var(--r-panel); border: 1px solid var(--line); }
   .dg-weighcard { justify-self: stretch; }
   .dg-tabs { left: 50%; right: auto; transform: translateX(-50%); width: min(560px, 100%); bottom: 12px; border: 1px solid var(--line); border-radius: var(--r-panel); padding-bottom: 4px; }
 }
-@media print {
-  .dg-tabs, .dg-next { display: none !important; }
+/* small phones: the title may take two lines rather than be cut */
+@media (max-width: 380px) {
+  .dc-head h1 { white-space: normal; font-size: 19px; line-height: 1.05; }
+  .dc-hbtn { padding: 0 8px; }
 }
+/* printed: a recipe card for the kitchen – the kind, the total, what to weigh, the times and the
+   method with boxes to tick; no sliders, buttons or animations (a tab not yet opened would print blank) */
+@media print {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  body { background: #fff !important; }
+  .dg-tabs, .dg-next, .dg-body > [data-tab="recipe"], .dg-checkcard, .dg-plan, .dg-at, .dg-timer, .dg-progress, .dg-flowhead .sh-fchip, .dg-bar { display: none !important; }
+  .dg-body { display: flex !important; flex-direction: column; align-items: stretch !important; gap: 10px; }
+  .dg-kinds { display: block !important; margin: 0 0 6px; }
+  .dg-kind:not([aria-checked="true"]) { display: none !important; }
+  .dg-kind[aria-checked="true"] { flex-direction: row; justify-content: center; gap: 10px; padding: 0; background: none !important; border: 0; box-shadow: none !important; color: #000; }
+  .dg-kind[aria-checked="true"] > span { font-size: 28px; }
+  .dg-hero { box-shadow: none; border: 0; padding: 0 0 8px; }
+  .dg-card { box-shadow: none !important; }
+  .dg-mtick { border-color: #555; }
+}
+.dg-tabend { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.dg-tabend .dg-next { margin-left: auto; }
+@media (min-width: 760px) { .dg-tabend { grid-column: 1 / -1; } }
+@media print { .dg-tabend { display: none !important; } }
