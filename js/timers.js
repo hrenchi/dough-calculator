@@ -10,7 +10,7 @@ import { L, h, icon, readJson, writeJson, SVG_NS } from './base.js';
 const KEY = 'dc_timers';
 const RING_MAX_MS = 2 * 60_000;
 const listeners = new Set();
-let list = (readJson(KEY) ?? []).filter((t) => t && t.id && Number.isFinite(t.total));
+let list = (Array.isArray(readJson(KEY)) ? readJson(KEY) : []).filter((t) => t && typeof t.id === 'string' && Number.isFinite(t.total) && typeof (t.name ?? '') === 'string');
 let ticker = null;
 let audio = null;
 

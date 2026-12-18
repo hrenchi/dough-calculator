@@ -630,7 +630,7 @@ dialog.sheet { border-radius: var(--r-panel); border: 1px solid var(--line); }
 @media print { .dg-tabend { display: none !important; } }
 
 /* bread: what it bakes in */
-.dg-panrow { flex-wrap: wrap; }
+.dg-panrow { flex-wrap: wrap; margin-bottom: 4px; }
 .dg-pan button { min-height: 36px; padding: 0 14px; font-size: 14px; }
 
 /* my recipes */

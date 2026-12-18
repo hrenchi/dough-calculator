@@ -203,7 +203,7 @@ async function check(name, fn) {
     const flow = await page.textContent('.dg-methodcard');
     if (!/Pečenje u kalupu/.test(flow)) return 'postupak: ' + flow.slice(0, 200);
     const method = await page.textContent('.dg-methodcard');
-    if (!/kalup/.test(method) || /lijevani lonac/.test(method)) return 'postupak još spominje lonac';
+    if (!/kalup/.test(method) || /lijevanog željeza/.test(method)) return 'postupak još spominje lonac';
     const hint = await page.textContent('.dg-qty');
     if (!/kalup za kruh/.test(hint)) return 'savjet: ' + hint;
     const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('dc_dough')).bread.pan);
@@ -469,6 +469,24 @@ async function check(name, fn) {
     const took = Date.now() - t0;
     await p2.close();
     return took < 5000 || `otvaranje je trajalo ${took} ms`;
+  });
+
+  await check('pokvareni ili stari spremljeni podaci: stranica se ipak otvori', async () => {
+    const bad = {
+      dc_dough: JSON.stringify({ kind: 'pizza', have: [null, 'tip00'], pizza: { blend: [null, { id: 'nope', pct: 50 }], balls: 'many', hyd: null }, bread: { mani: 60 }, focaccia: null }),
+      dc_saved: '{}', dc_diary: JSON.stringify([null, { kind: 'pizza', at: 'x' }]), dc_timers: '{"a":1}', dc_oven: '[1,2]', dc_tab: '7', dc_dough_done: '"x"',
+    };
+    const c2 = await browser.newContext({ viewport: { width: 390, height: 800 } });
+    const p3 = await c2.newPage(); const errs = [];
+    p3.on('pageerror', (e) => errs.push(e.message));
+    await p3.addInitScript((d) => { if (!sessionStorage.x) { for (const [k, v] of Object.entries(d)) localStorage.setItem(k, v); sessionStorage.x = 1; } }, bad);
+    await p3.goto(base + '?nosw');
+    const up = await p3.waitForSelector('.dg-hero', { timeout: 5000 }).then(() => true, () => false);
+    const hero = up ? await p3.textContent('.dg-hero') : '';
+    await c2.close();
+    if (!up || errs.length) return 'nije se otvorila: ' + errs.join(' | ');
+    if (!/4 × 250 g/.test(hero)) return 'pizza nije zadana: ' + hero;
+    return true;
   });
 
   await check('bez grešaka i bez zahtjeva prema vani', () => (errors.length || outside.length ? JSON.stringify({ errors, outside }) : true));

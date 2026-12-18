@@ -35,15 +35,35 @@ const KINDS = {
     d: { by: 'balls', balls: 12, ball: 60, flour: 500, hyd: 40, salt: 1.8, oil: 0, honey: 12, eggs: 25, butter: 25, seeds: 0, blend: [{ id: 'tip00', pct: 50 }, { id: 'manitoba', pct: 50 }], room: 3, cold: true, coldH: 12, temp: 23 },
   },
 };
+// a kind's settings as stored (this version's, an older one's, or broken): anything missing or of the
+// wrong sort is taken from the kind's defaults, flours that don't exist are left out
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+export function soundSettings(kind, stored) {
+  const d = KINDS[kind].d;
+  const v = { ...d, ...(isObj(stored) ? stored : {}) };
+  for (const [k, def] of Object.entries(d)) {
+    if (typeof def === 'number' && !Number.isFinite(v[k])) v[k] = def;
+    if (typeof def === 'boolean' && typeof v[k] !== 'boolean') v[k] = def;
+    if (typeof def === 'string' && typeof v[k] !== 'string') v[k] = def;
+  }
+  for (const k of ['eggs', 'butter', 'autoMin']) if (k in v && !Number.isFinite(v[k])) delete v[k];
+  // kept before the flours could be chosen: Tip 00 + a share of Manitoba
+  if (!Array.isArray(stored?.blend) && Number.isFinite(stored?.mani)) v.blend = [{ id: 'tip00', pct: 100 - stored.mani }, { id: 'manitoba', pct: stored.mani }].filter((b) => b.pct > 0);
+  delete v.mani;
+  v.blend = (Array.isArray(v.blend) ? v.blend : []).filter((b) => isObj(b) && FL[b.id] && Number.isFinite(b.pct) && b.pct > 0).map((b) => ({ id: b.id, pct: b.pct }));
+  if (!v.blend.length) v.blend = d.blend.map((b) => ({ ...b }));
+  return v;
+}
+
 // for brioche the dough's water is milk and the sweet is sugar
 const isRich = (kind) => kind === 'brioche';
 // what the bread bakes in: a cast-iron pot with a lid (the default), a loaf tin, or free-form on a tray
 export const PANS = {
-  pot: { name: () => L('Lonac', 'Pot'), most: 500, oven: 230,
-    hint: (v) => (v <= 400 ? L('jedna štruca za lijevani lonac od 3 L s poklopcem – kruh se peče u njemu', 'one loaf for a 3 L cast-iron pot with a lid – the bread bakes in it')
+  pot: { name: () => L('Lonac od lijevanog željeza', 'Cast-iron pot'), most: 500, oven: 230,
+    hint: (v) => (v <= 400 ? L('jedna štruca za lonac od lijevanog željeza od 3 L s poklopcem – kruh se peče u njemu', 'one loaf for a 3 L cast-iron pot with a lid – the bread bakes in it')
       : v <= 500 ? L('najviše što stane u lonac od 3 L – s loncem od 4–5 L je lakše', 'the most a 3 L pot takes – a 4–5 L pot is easier')
         : L('prevelika štruca za lonac od 3 L: uzmi lonac od 5 L ili napravi dvije štruce', 'too big a loaf for a 3 L pot: use a 5 L pot or make two loaves')),
-    big: () => L('Više od 500 g brašna je prevelika štruca za lijevani lonac od 3 L (u kojem se kruh peče) – uzmi lonac od 5 L ili napravi dvije štruce.', 'Over 500 g of flour makes too big a loaf for a 3 L cast-iron pot (the bread bakes in it) – use a 5 L pot or make two loaves.') },
+    big: () => L('Više od 500 g brašna je prevelika štruca za lonac od lijevanog željeza od 3 L (u kojem se kruh peče) – uzmi lonac od 5 L ili napravi dvije štruce.', 'Over 500 g of flour makes too big a loaf for a 3 L cast-iron pot (the bread bakes in it) – use a 5 L pot or make two loaves.') },
   tin: { name: () => L('Kalup', 'Loaf tin'), most: 550, oven: 220,
     hint: (v) => (v <= 350 ? L('mali kalup za kruh, ~25 cm', 'a small loaf tin, ~25 cm') : v <= 550 ? L('obični kalup za kruh, ~30 cm', 'a standard loaf tin, ~30 cm')
       : L('previše za jedan kalup: dva kalupa', 'too much for one tin: use two tins')),
@@ -472,7 +492,7 @@ function stepsFor(kind, s) {
       pot: L('Zadnjih 30 min grij lonac na 240 °C', 'Heat the pot at 240 °C for the last 30 min'),
       tin: L('U kalupu, dok ne izađe iznad ruba; zadnjih 20 min pećnica na 220 °C', 'In the tin, until it domes above the rim; oven at 220 °C for the last 20 min'),
       tray: L('Na limu s papirom; zadnjih 30 min pećnica na 240 °C', 'On a tray with paper; oven at 240 °C for the last 30 min') }[pan]]);
-    out.push(['bake', { pot: L('Pečenje u loncu', 'Baking in the pot'), tin: L('Pečenje u kalupu', 'Baking in the tin'), tray: L('Pečenje na limu', 'Baking on the tray') }[pan], 40, true, {
+    out.push(['bake', { pot: L('Pečenje u loncu od lijevanog željeza', 'Baking in the cast-iron pot'), tin: L('Pečenje u kalupu', 'Baking in the tin'), tray: L('Pečenje na limu', 'Baking on the tray') }[pan], 40, true, {
       pot: L('20 min s poklopcem, 15–20 bez', '20 min with the lid, 15–20 without'),
       tin: L('220 °C, 35–40 min, s parom prvih 10 min', '220 °C, 35–40 min, with steam for the first 10 min'),
       tray: L('240 °C s parom 15 min, pa 220 °C još 20–25', '240 °C with steam for 15 min, then 220 °C for 20–25 more') }[pan]]);
@@ -561,15 +581,11 @@ function glide(el, v, fmt) {
 export function doughPanel() {
   const OVEN_KEY = 'dc_oven';
   setOven(readJson(OVEN_KEY) ?? {});
-  const saved = readJson(KEY) ?? {};
+  const saved = isObj(readJson(KEY)) ? readJson(KEY) : {};
   let kind = KINDS[saved.kind] ? saved.kind : 'pizza';
   const all = {};
   for (const k of Object.keys(KINDS)) {
-    const v = { ...KINDS[k].d, ...(saved[k] ?? {}) };
-    // kept before the flours could be chosen: Tip 00 + a share of Manitoba
-    if (!saved[k]?.blend && Number.isFinite(saved[k]?.mani)) v.blend = [{ id: 'tip00', pct: 100 - saved[k].mani }, { id: 'manitoba', pct: saved[k].mani }].filter((b) => b.pct > 0);
-    delete v.mani;
-    v.blend = (v.blend ?? []).filter((b) => FL[b.id]).map((b) => ({ ...b }));
+    const v = soundSettings(k, saved[k]);
     all[k] = v;
   }
   let have = Array.isArray(saved.have) && saved.have.some((id) => FL[id]) ? saved.have.filter((id) => FL[id]) : [...HAVE_DEFAULT];
@@ -1229,7 +1245,7 @@ export function doughPanel() {
   document.addEventListener('visibilitychange', keepAwake);
   const progress = h('small', { class: 'dg-hint dg-progress' });
   const DONE_KEY = 'dc_dough_done';
-  const doneAll = readJson(DONE_KEY) ?? {};
+  const doneAll = isObj(readJson(DONE_KEY)) ? readJson(DONE_KEY) : {};
   // the ticks belong to one bake: kept with the time it ends, gone 2 h after that or when a new plan is made
   const doneOf = () => {
     const v = doneAll[kind];
@@ -1309,7 +1325,7 @@ export function doughPanel() {
 
   // ---- the bake diary: how it turned out, kept with the settings it was made with (on this device)
   const DIARY_KEY = 'dc_diary';
-  const diary = () => (Array.isArray(readJson(DIARY_KEY)) ? readJson(DIARY_KEY) : []).filter((d) => d && KINDS[d.kind]);
+  const diary = () => (Array.isArray(readJson(DIARY_KEY)) ? readJson(DIARY_KEY) : []).filter((d) => isObj(d) && KINDS[d.kind] && Number.isFinite(d.at) && typeof (d.title ?? '') === 'string');
   const stars = (r) => '★'.repeat(r) + '☆'.repeat(5 - r);
   const diaryBox = h('div', { class: 'dg-diary' });
   const lastBake = h('p', { class: 'dg-hint dg-lastbake' });
@@ -1332,7 +1348,7 @@ export function doughPanel() {
       ...list.slice(0, 10).map((d) => h('div', { class: 'dg-drow' },
         h('span', { class: 'dg-dinfo' }, h('strong', {}, d.title), h('small', {}, `${new Date(d.at).toLocaleDateString(L('hr', 'en-GB'))}${d.rating ? ` · ${stars(d.rating)}` : ''}`), d.note ? h('span', { class: 'dg-dtext' }, d.note) : null),
         h('button', { type: 'button', class: 'if-btn dg-dload', onclick: () => {
-          kind = d.kind; all[kind] = JSON.parse(JSON.stringify(d.s)); s = all[kind];
+          kind = d.kind; all[kind] = soundSettings(kind, JSON.parse(JSON.stringify(d.s ?? {}))); s = all[kind];
           const add = s.blend.map((b) => b.id).filter((id) => FL[id] && !have.includes(id));
           if (add.length) have = [...have, ...add];
           build(true); save(); setTab('recipe'); toast(L(`Iste postavke: ${d.title}`, `The same settings: ${d.title}`), 'info');
@@ -1366,7 +1382,7 @@ export function doughPanel() {
 
   // ---- my recipes: the settings of a dough kept under a name ("Friday pizza"), to load again later
   const SAVED_KEY = 'dc_saved';
-  const savedList = () => (Array.isArray(readJson(SAVED_KEY)) ? readJson(SAVED_KEY) : []).filter((r) => r && KINDS[r.kind] && r.s);
+  const savedList = () => (Array.isArray(readJson(SAVED_KEY)) ? readJson(SAVED_KEY) : []).filter((r) => isObj(r) && KINDS[r.kind] && isObj(r.s) && typeof r.name === 'string' && Number.isFinite(r.at));
   const savedName = () => {
     const x = doughNumbers(kind, s);
     return kind === 'bread' || kind === 'focaccia' ? `${KINDS[kind].name()} ${gr(x.flour)} g` : `${KINDS[kind].name()} ${s.balls} × ${gr(x.piece)} g`;
@@ -1380,7 +1396,7 @@ export function doughPanel() {
         h('span', { class: 'dg-svinfo' }, h('strong', {}, r.name), h('small', {}, `${KINDS[r.kind].name()} · ${new Date(r.at).toLocaleDateString(L('hr', 'en-GB'))}`)),
         h('button', { type: 'button', class: 'if-btn is-primary dg-svload', onclick: () => {
           kind = r.kind;
-          all[kind] = JSON.parse(JSON.stringify(r.s));
+          all[kind] = soundSettings(kind, JSON.parse(JSON.stringify(r.s)));
           s = all[kind];
           const add = s.blend.map((b) => b.id).filter((id) => FL[id] && !have.includes(id));
           if (add.length) have = [...have, ...add]; // its flours count as in the house
@@ -1463,7 +1479,7 @@ export function doughPanel() {
     const ov = { pizza: { mode, temp: String(ovenTemp(oven().max)), time: `${pizzaMinutes()} min` },
       bread: { mode, temp: String(ovenTemp(panOf(s).oven)), time: '40 min' },
       focaccia: { mode, temp: String(ovenTemp(230)), time: '25 min' } }[kind];
-    return { title, servings: kind === 'pizza' ? s.balls : '', time: dur(doughSteps(kind, s).reduce((a, q) => a + q[2], 0)), ingredients: ing, steps, notes, oven: ov, pan: kind === 'focaccia' ? L('Pleh 30 × 40 cm', 'A 30 × 40 cm tray') : kind === 'bread' ? { pot: L('Lijevani lonac od 3 L s poklopcem', 'A 3 L cast-iron pot with a lid'), tin: L('Kalup za kruh, ~30 cm', 'A loaf tin, ~30 cm'), tray: L('Lim s papirom za pečenje', 'A tray with baking paper') }[s.pan in PANS ? s.pan : 'pot'] : '' };
+    return { title, servings: kind === 'pizza' ? s.balls : '', time: dur(doughSteps(kind, s).reduce((a, q) => a + q[2], 0)), ingredients: ing, steps, notes, oven: ov, pan: kind === 'focaccia' ? L('Pleh 30 × 40 cm', 'A 30 × 40 cm tray') : kind === 'bread' ? { pot: L('Lonac od lijevanog željeza od 3 L s poklopcem', 'A 3 L cast-iron pot with a lid'), tin: L('Kalup za kruh, ~30 cm', 'A loaf tin, ~30 cm'), tray: L('Lim s papirom za pečenje', 'A tray with baking paper') }[s.pan in PANS ? s.pan : 'pot'] : '' };
   }
 
   build();
@@ -1547,7 +1563,7 @@ const STEP_TEXT = {
     proof: {
       pot: [L('Istresi tijesto na pobrašnjenu površinu, preklopi ga kao pismo i zategni u okruglu štrucu.', 'Tip the dough onto a floured surface, fold it like a letter and tighten it into a round loaf.'),
         L('Stavi štrucu na papir za pečenje i pokrij krpom.', 'Put the loaf on baking paper and cover it with a cloth.'),
-        L('Zadnjih 30 minuta zagrij prazan lijevani lonac s poklopcem na 240 °C.', 'For the last 30 minutes heat the empty cast-iron pot with its lid at 240 °C.')],
+        L('Zadnjih 30 minuta zagrij prazan lonac od lijevanog željeza s poklopcem na 240 °C.', 'For the last 30 minutes heat the empty cast-iron pot with its lid at 240 °C.')],
       tin: [L('Istresi tijesto na pobrašnjenu površinu, razvuci ga u pravokutnik i čvrsto ga smotaj u valjak dug kao kalup.', 'Tip the dough onto a floured surface, press it into a rectangle and roll it up tightly into a log as long as the tin.'),
         L('Stavi ga spojem prema dolje u nauljen kalup (ili obložen papirom) i pokrij.', 'Put it seam side down into an oiled (or paper-lined) tin and cover it.'),
         L('Neka se diže dok ne izađe 1–2 cm iznad ruba; zadnjih 20 minuta zagrij pećnicu na 220 °C s praznim limom na dnu.', 'Let it rise until it domes 1–2 cm above the rim; for the last 20 minutes heat the oven to 220 °C with an empty tray at the bottom.')],
