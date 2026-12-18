@@ -137,22 +137,27 @@ export const FLOURS = [
   { id: 'tip00', name: () => 'Tip 00', gen: 'brašna Tip 00', w: 260, abs: 0, max: 72, tol: 14, c: '#F3E3BA' },
   { id: 'tip0', name: () => 'Tip 0', gen: 'brašna Tip 0', w: 280, abs: 1, max: 74, tol: 16, c: '#EBD7A6' },
   { id: 'manitoba', name: () => 'Manitoba', gen: 'Manitoba brašna', w: 360, abs: 4, max: 85, tol: 30, c: '#DDB76E' },
+  { id: 'tip1', name: () => 'Tip 1', gen: 'brašna Tip 1', w: 300, abs: 2, max: 76, tol: 18, c: '#E6CD96' },
+  { id: 'tip2', name: () => 'Tip 2', gen: 'brašna Tip 2', w: 260, abs: 5, max: 80, tol: 12, c: '#CFAE73' },
   { id: 't400', name: () => L('T-400 / Tip 400 (glatko)', 'T-400 / Type 400 (fine white)'), gen: 'brašna T-400', w: 160, abs: -3, max: 65, tol: 6, c: '#FAF1D8' },
   { id: 't550', name: () => L('T-550 (oštro)', 'T-550 (white bread)'), gen: 'brašna T-550', w: 220, abs: -1, max: 70, tol: 9, c: '#EFDDB0' },
   { id: 't850', name: () => L('T-850 (polubijelo)', 'T-850 (light)'), gen: 'brašna T-850', w: 230, abs: 2, max: 74, tol: 10, c: '#DFC38B' },
   { id: 't1100', name: () => L('T-1100 (crno)', 'T-1100 (dark)'), gen: 'brašna T-1100', w: 220, abs: 4, max: 76, tol: 8, c: '#C29C5F' },
   { id: 'whole', name: () => L('Integralno pšenično', 'Wholemeal wheat'), gen: 'integralnog pšeničnog brašna', w: 220, abs: 10, max: 85, tol: 8, c: '#A87F47' },
   { id: 'rye', name: () => L('Raženo', 'Rye'), gen: 'raženog brašna', w: 120, abs: 10, max: 85, tol: 6, c: '#86633F' },
+  { id: 'rye_whole', name: () => L('Raženo integralno', 'Wholemeal rye'), gen: 'integralnog raženog brašna', w: 100, abs: 14, max: 90, tol: 5, c: '#6F5233' },
   { id: 'spelt', name: () => L('Pirovo bijelo', 'White spelt'), gen: 'bijelog pirovog brašna', w: 170, abs: -4, max: 70, tol: 6, c: '#E8D3A0' },
   { id: 'spelt_whole', name: () => L('Pirovo integralno', 'Wholemeal spelt'), gen: 'integralnog pirovog brašna', w: 170, abs: 4, max: 78, tol: 6, c: '#A3855A' },
   { id: 'durum', name: () => L('Durum (semola)', 'Durum (semola)'), gen: 'durum brašna (semola rimacinata)', w: 230, abs: 4, max: 78, tol: 10, c: '#EFC95E' },
   // no gluten at all: it only weakens the mix (W 0), so only a share of it – for taste, colour and crunch
   { id: 'corn', name: () => L('Kukuruzno', 'Corn'), gen: 'kukuruznog brašna', w: 0, abs: -2, max: 65, tol: 4, c: '#F4B63F' },
+  { id: 'buckwheat', name: () => L('Heljdino', 'Buckwheat'), gen: 'heljdinog brašna', w: 0, abs: 6, max: 75, tol: 4, c: '#9C8A78' },
 ];
 // per 100 g, roughly (each mill differs): protein g, fibre g, minerals (ash) g
 const NUTR = {
   tip00: [11.5, 2.2, 0.5], tip0: [12, 2.9, 0.65], manitoba: [13.5, 2.5, 0.6], t400: [10, 2.5, 0.4], t550: [11, 3, 0.55], t850: [11.5, 4.5, 0.85],
   t1100: [12, 6, 1.1], whole: [13, 10.5, 1.6], rye: [9, 11, 1.2], spelt: [12.5, 4, 0.6], spelt_whole: [14, 9, 1.6], durum: [12.5, 3.5, 0.9], corn: [7, 7, 1.2],
+  tip1: [12.5, 4, 0.75], tip2: [12.5, 6.5, 0.92], rye_whole: [10, 15, 1.8], buckwheat: [12, 7, 1.6],
 };
 for (const f of FLOURS) [f.prot, f.fib, f.ash] = NUTR[f.id];
 export const FL = Object.fromEntries(FLOURS.map((f) => [f.id, f]));
@@ -175,16 +180,17 @@ export function blendInfo(blend) {
 //   – flours that suit the dough (pref; some only up to a share, rye never in pizza),
 //   – a little wholemeal in bread is good for taste; fewer flours are simpler.
 const SUIT = {
-  pizza: { w: 270, pref: { tip00: 1, tip0: 0.95, t550: 0.8, manitoba: 0.6, t850: 0.6, t400: 0.55, durum: 0.75, spelt: 0.4, whole: 0.5, spelt_whole: 0.35, t1100: 0.4, corn: 0.2 },
-    most: { durum: 30, whole: 20, spelt_whole: 20, t1100: 20, spelt: 50, manitoba: 50, corn: 10 } },
-  bread: { w: 300, pref: { t550: 1, tip0: 0.9, t850: 0.9, manitoba: 0.8, t1100: 0.8, whole: 0.8, tip00: 0.6, spelt: 0.7, spelt_whole: 0.7, durum: 0.7, rye: 0.6, t400: 0.4, corn: 0.45 },
-    most: { rye: 40, whole: 50, spelt_whole: 50, durum: 30, manitoba: 70, corn: 25 }, whole: true },
-  focaccia: { w: 300, pref: { tip00: 1, tip0: 1, manitoba: 0.75, t550: 0.85, durum: 0.8, t850: 0.7, t400: 0.6, whole: 0.55, spelt: 0.5, spelt_whole: 0.4, t1100: 0.5, corn: 0.35 },
-    most: { durum: 30, whole: 20, spelt_whole: 20, t1100: 20, manitoba: 80, corn: 20 } },
+  pizza: { w: 270, pref: { tip1: 0.85, tip2: 0.55, buckwheat: 0.1, tip00: 1, tip0: 0.95, t550: 0.8, manitoba: 0.6, t850: 0.6, t400: 0.55, durum: 0.75, spelt: 0.4, whole: 0.5, spelt_whole: 0.35, t1100: 0.4, corn: 0.2 },
+    most: { durum: 30, whole: 20, spelt_whole: 20, t1100: 20, spelt: 50, manitoba: 50, corn: 10, tip2: 40, buckwheat: 10 } },
+  bread: { w: 300, pref: { tip1: 0.9, tip2: 0.85, rye_whole: 0.5, buckwheat: 0.3, t550: 1, tip0: 0.9, t850: 0.9, manitoba: 0.8, t1100: 0.8, whole: 0.8, tip00: 0.6, spelt: 0.7, spelt_whole: 0.7, durum: 0.7, rye: 0.6, t400: 0.4, corn: 0.45 },
+    most: { rye: 40, whole: 50, spelt_whole: 50, durum: 30, manitoba: 70, corn: 25, tip2: 60, rye_whole: 30, buckwheat: 20 }, whole: true },
+  focaccia: { w: 300, pref: { tip1: 0.9, tip2: 0.6, buckwheat: 0.15, tip00: 1, tip0: 1, manitoba: 0.75, t550: 0.85, durum: 0.8, t850: 0.7, t400: 0.6, whole: 0.55, spelt: 0.5, spelt_whole: 0.4, t1100: 0.5, corn: 0.35 },
+    most: { durum: 30, whole: 20, spelt_whole: 20, t1100: 20, manitoba: 80, corn: 20, tip2: 40, buckwheat: 10 } },
 };
-SUIT.brioche = { w: 300, pref: { tip0: 1, tip00: 0.9, manitoba: 0.9, t550: 0.8, t400: 0.5, spelt: 0.5, durum: 0.3, whole: 0.3, spelt_whole: 0.3, t850: 0.4 },
-  most: { whole: 15, spelt_whole: 15, durum: 20, t850: 30 } };
-const WHOLE = ['whole', 'spelt_whole', 'rye', 't1100'];
+SUIT.brioche = { w: 300, pref: { tip1: 0.7, tip2: 0.25, tip0: 1, tip00: 0.9, manitoba: 0.9, t550: 0.8, t400: 0.5, spelt: 0.5, durum: 0.3, whole: 0.3, spelt_whole: 0.3, t850: 0.4 },
+  most: { whole: 15, spelt_whole: 15, durum: 20, t850: 30, tip2: 15 } };
+const WHOLE = ['whole', 'spelt_whole', 'rye', 'rye_whole', 't1100'];
+const NO_GLUTEN = ['corn', 'buckwheat'];
 // What the dough should be like – picked in the suggestion: each goal has the strength it wants, a share of
 // wholemeal, the water for Tip 00 (the mix's own absorption is added), flours it likes and settings it changes.
 export const GOALS = {
@@ -271,11 +277,11 @@ export function suggestBlend(kind, have, s = null, goal = null) {
 // s.auto: undefined = by these rules, true / false = chosen by hand.
 export function autolyse(kind, s) {
   const share = (...ids) => (s.blend ?? []).filter((b) => ids.includes(b.id)).reduce((x, b) => x + b.pct, 0);
-  const why = share('whole', 'spelt_whole', 't1100', 'rye') >= 30 ? L('puno integralnog brašna', 'lots of wholemeal flour')
+  const why = share('whole', 'spelt_whole', 't1100', 'rye', 'rye_whole') >= 30 ? L('puno integralnog brašna', 'lots of wholemeal flour')
     : s.hyd >= 75 ? L(`visoka hidratacija (${s.hyd} %)`, `high hydration (${s.hyd} %)`)
       : kind === 'bread' && share('manitoba') >= 50 && s.hyd >= 70 ? L('puno Manitobe, sporo upija vodu', 'lots of Manitoba, slow to take up water')
         : '';
-  const need = !!why && !isRich(kind) && !(kind === 'pizza' && s.cold && !share('whole', 'spelt_whole', 't1100', 'rye'));
+  const need = !!why && !isRich(kind) && !(kind === 'pizza' && s.cold && !share('whole', 'spelt_whole', 't1100', 'rye', 'rye_whole'));
   const on = s.auto == null ? need : !!s.auto;
   return { need, on, why: need ? why : '', min: s.autoMin ?? 30, manual: s.auto != null };
 }
@@ -389,7 +395,7 @@ export function checkRecipe(kind, s, have = []) {
   if (effHours(s) > info.tol * 1.15) out.push({ lvl: 'bad', where: 'flour', text: L(`Dizanje je predugo za ovu mješavinu (slabije brašno se umori) – skrati ga${have.includes('manitoba') && pctOf('manitoba') < 50 ? ' ili dodaj Manitobu' : ''}.`, `The rise is too long for this mix (weaker flour tires) – shorten it${have.includes('manitoba') && pctOf('manitoba') < 50 ? ' or add Manitoba' : ''}.`) });
   if (kind === 'pizza' && info.w < 220) out.push({ lvl: 'warn', where: 'flour', text: L('Za pizzu je ova mješavina slaba – teže se razvlači i puca; manje vode i kraće dizanje.', 'This mix is weak for pizza – it stretches less and tears; less water and a shorter rise.') });
   if (isRich(kind) && info.w < 240) out.push({ lvl: 'warn', where: 'flour', text: L('Za brioš treba jače brašno (W 280+): maslac i šećer slabe gluten, pa slabo brašno daje niska, zbijena peciva.', 'Brioche needs a stronger flour (W 280+): butter and sugar weaken the gluten, so a weak flour gives low, dense rolls.') });
-  if (pctOf('corn') > 30) out.push({ lvl: 'warn', where: 'flour', text: L('Kukuruzno nema gluten: više od 30 % i kruh je mrvičast i nizak – drži ga na 15–25 %.', 'Corn has no gluten: over 30 % and the loaf is crumbly and low – keep it at 15–25 %.') });
+  if (pctOf(...NO_GLUTEN) > 30) out.push({ lvl: 'warn', where: 'flour', text: L('Kukuruzno i heljdino nemaju gluten: više od 30 % i kruh je mrvičast i nizak – drži ih na 15–25 %.', 'Corn and buckwheat have no gluten: over 30 % and the loaf is crumbly and low – keep them at 15–25 %.') });
   // the yeast from the time: very short rises need a lot, very long ones hardly any (a starter has its own times)
   const eff = isSour(kind, s) ? 4 : effHours(s);
   if (1.8 / Math.max(eff, 0.5) > 1.5) out.push({ lvl: 'warn', where: 'yeast', text: L('Prekratko dizanje: treba puno kvasca, tijesto miriše na kvasac i ima malo okusa – produlji dizanje.', 'A very short rise: it needs a lot of yeast, the dough tastes of yeast and has little flavour – rise it longer.') });
@@ -412,6 +418,10 @@ const USE = {
   spelt: () => L('Pirov kruh – nježan gluten, kraće miješenje', 'Spelt bread – delicate gluten, knead less'),
   spelt_whole: () => L('Integralni pir – orašast okus', 'Wholemeal spelt – a nutty taste'),
   durum: () => L('Zlatna, hrskava kora – do 30 % u pizzi, focacci, kruhu', 'A golden, crisp crust – up to 30 % in pizza, focaccia, bread'),
+  tip1: () => L('Talijansko polubijelo: pizza, kruh, focaccia – jače od Tip 0, više okusa', 'Italian light: pizza, bread, focaccia – stronger than Tip 0, more flavour'),
+  tip2: () => L('Talijansko gotovo integralno: kruh i rustikalna pizza – puno okusa, upija više vode', 'Italian nearly wholemeal: bread and rustic pizza – lots of flavour, takes more water'),
+  rye_whole: () => L('Tamni raženi kruh – skoro bez glutena, do 30 % uz pšenično', 'Dark rye bread – hardly any gluten, up to 30 % with wheat'),
+  buckwheat: () => L('Orašast okus i tamna boja – bez glutena, do 20 %', 'A nutty taste and a dark colour – no gluten, up to 20 %'),
   corn: () => L('Okus, žuta boja i hrskavost – bez glutena, do 25 %', 'Taste, a yellow colour and crunch – no gluten, up to 25 %'),
 };
 export function flourTable(have = []) {
@@ -953,13 +963,18 @@ export function doughPanel() {
       }));
       flourBox.querySelectorAll('.dg-fl').forEach((r, i) => { r.dataset.id = s.blend[i].id; });
     }
-    addRow.replaceChildren(...own.map((id) => h('button', { type: 'button', class: 'sh-fchip dg-add', onclick: () => {
-      s.mixManual = true;
-      const k = 100 - 20;
-      setBlend([...s.blend.map((b) => ({ id: b.id, pct: (b.pct * k) / 100 })), { id, pct: 20 }], true);
-      paintFlours(); update(); save();
-    } }, icon('plus'), FL[id].name())),
-    h('button', { type: 'button', class: 'sh-fchip dg-sugg', 'aria-expanded': String(!suggBox.hidden), onclick: suggest }, icon('wheat'), L('Predloži mješavinu', 'Suggest a mix')));
+    // a flour from the house added to the mix (the ones not in the house are ticked under Flours first)
+    if (own.length) {
+      const sel = h('select', { class: 'ed-input dg-addsel', 'aria-label': L('Dodaj brašno u mješavinu', 'Add a flour to the mix') },
+        h('option', { value: '' }, L('+ Dodaj brašno u mješavinu…', '+ Add a flour to the mix…')), ...own.map((id) => h('option', { value: id }, FL[id].name())));
+      sel.addEventListener('change', () => {
+        const id = sel.value; if (!FL[id]) return;
+        s.mixManual = true;
+        setBlend([...s.blend.map((b) => ({ id: b.id, pct: (b.pct * 80) / 100 })), { id, pct: 20 }], true);
+        paintFlours(); update(); save();
+      });
+      addRow.replaceChildren(sel);
+    } else addRow.replaceChildren(h('small', { class: 'dg-hint' }, L('Sva brašna koja imaš već su u mješavini. Za još jedno označi ga gore.', 'All the flours you have are in the mix. To add another, tick it above.')));
     haveBox.replaceChildren(h('small', { class: 'dg-hint' }, L('Označi brašna koja imaš – mješavinu i vodu odabire kalkulator.', 'Tick the flours you have – the calculator picks the mix and the water.')),
       h('div', { class: 'dg-havechips' }, ...FLOURS.filter((f) => allFlours || have.includes(f.id)).map((f) => h('button', {
         type: 'button', class: 'dg-hchip', 'aria-pressed': String(have.includes(f.id)),
@@ -972,7 +987,9 @@ export function doughPanel() {
         },
       }, h('i', { class: 'dg-fdot', style: `background:${f.c}` }), f.name())),
       h('button', { type: 'button', class: 'dg-hchip dg-allfl', 'aria-expanded': String(allFlours), onclick: () => { allFlours = !allFlours; paintFlours(false); } },
-        allFlours ? L('Manje', 'Fewer') : L(`+ Druga brašna (${FLOURS.length - have.length})`, `+ Other flours (${FLOURS.length - have.length})`))));
+        allFlours ? L('Manje', 'Fewer') : L(`+ Druga brašna (${FLOURS.length - have.length})`, `+ Other flours (${FLOURS.length - have.length})`))),
+      h('p', { class: 'dg-hint dg-tblline' }, L('Ne znaš koje je koje? ', 'Not sure which is which? '),
+        h('button', { type: 'button', class: 'dg-link dg-tbllink', onclick: () => flourTable(have) }, L('Tablica brašna', 'The flour table'))));
     mixLine.replaceChildren(h('span', {}, L('Mješavina: ', 'Mix: '), h('b', {}, s.blend.map((b) => `${FL[b.id].name()} ${pc(b.pct)} %`).join(' + '))), ' · ',
       s.mixManual ? h('span', {}, L('postavljena ručno · ', 'set by hand · '), h('button', { type: 'button', class: 'dg-link', onclick: () => { delete s.mixManual; autoMix(); paintFlours(); update(); save(); } }, L('vrati na automatsku', 'back to automatic')))
         : h('span', {}, L('odabrana za ovo tijesto', 'chosen for this dough')));
@@ -984,19 +1001,21 @@ export function doughPanel() {
   let goalId = null;
   const mixText = (bl) => bl.map((b) => `${FL[b.id].name()} ${b.pct} %`).join(' + ');
   const sameMix = (x, y) => x.length === y.length && x.every((b) => y.some((q) => q.id === b.id && Math.abs(q.pct - b.pct) < 1));
-  function suggest() {
-    const open = suggBox.hidden;
-    suggBox.hidden = !open;
-    addRow.querySelector('.dg-sugg')?.setAttribute('aria-expanded', String(open));
-    if (open) paintSugg();
+  // the two panels under the mix: by what you want (goals) or the shares by hand – one open at a time
+  function openPanel(which) {
+    const goal = which === 'goal' && suggBox.hidden; const hand = which === 'hand' && mixBox.hidden;
+    suggBox.hidden = !goal; mixBox.hidden = !hand;
+    goalBtn.setAttribute('aria-expanded', String(goal)); mixBtn.setAttribute('aria-expanded', String(hand));
+    if (!goal) goalId = null;
+    if (goal) paintSugg();
   }
   function paintSugg() {
     const goals = GOALS[kind] ?? [];
-    const chips = h('div', { class: 'dg-goals' }, ...[{ id: 'auto', name: () => L('Automatski', 'Automatic'), desc: () => L('najbolje za ovo dizanje i ovu vodu', 'best for this rise and this water') }, ...goals]
+    const chips = h('div', { class: 'dg-goals' }, ...goals
       .map((g) => h('button', { type: 'button', class: 'dg-goal', 'aria-pressed': String(goalId === g.id), onclick: () => { goalId = goalId === g.id ? null : g.id; paintSugg(); } },
         h('strong', {}, g.name()), h('small', {}, g.desc()))));
-    const parts = [h('p', { class: 'dg-hint' }, L('Kakvo tijesto želiš? Odaberi – prijedlog vidiš prije nego ga primijeniš.', 'What should the dough be like? Pick one – you see the suggestion before applying it.')), chips];
-    if (goalId) parts.push(preview(goalId === 'auto' ? null : goals.find((g) => g.id === goalId)));
+    const parts = [h('p', { class: 'dg-hint' }, L('Odaberi kakvo tijesto želiš – kalkulator složi mješavinu od tvojih brašna i prilagodi vodu. Prijedlog vidiš prije nego ga primijeniš.', 'Pick what the dough should be like – the calculator makes the mix from your flours and sets the water. You see the suggestion before you apply it.')), chips];
+    if (goalId) parts.push(preview(goals.find((g) => g.id === goalId)));
     suggBox.replaceChildren(...parts);
   }
   function preview(goal) {
@@ -1030,7 +1049,7 @@ export function doughPanel() {
       s.mixManual = true;
       s.blend = bl.map((b) => ({ ...b }));
       s.hyd = goal ? goalHyd(kind, goal, bl) : after.hyd;
-      adj = null; adjNote = ''; goalId = null; suggBox.hidden = true;
+      adj = null; adjNote = ''; goalId = null; suggBox.hidden = true; goalBtn.setAttribute('aria-expanded', 'false');
       save(); build();
       toast(L(`Primijenjeno: ${mixText(bl)}`, `Applied: ${mixText(bl)}`), 'info');
     };
@@ -1044,14 +1063,16 @@ export function doughPanel() {
       h('div', { class: 'dg-prevacts' },
         unchanged ? null : h('button', { type: 'button', class: 'if-btn is-primary dg-apply', onclick: () => apply(next) }, icon('check'), L('Primijeni', 'Apply')),
         better ? h('button', { type: 'button', class: 'if-btn dg-applyall', onclick: () => apply(best, missing) }, icon('plus'), L(`Dodaj ${missing.map((id) => FL[id].name()).join(', ')} i primijeni`, `Add ${missing.map((id) => FL[id].name()).join(', ')} and apply`)) : null,
-        h('button', { type: 'button', class: 'if-btn', onclick: () => { goalId = null; suggBox.hidden = true; addRow.querySelector('.dg-sugg')?.setAttribute('aria-expanded', 'false'); } }, L('Zatvori', 'Close'))));
+        h('button', { type: 'button', class: 'if-btn', onclick: () => openPanel('goal') }, L('Zatvori', 'Close'))));
   }
-  // by hand: the shares, more flours, a suggestion by goal, the table
+  // the shares by hand: a line on what they do, a slider each, and a list to add a flour
   const mixBox = h('div', { class: 'dg-mixbox', id: 'dg-mixbox', hidden: true });
-  const mixBtn = h('button', { type: 'button', class: 'sh-fchip dg-mixbtn', 'aria-expanded': 'false', 'aria-controls': 'dg-mixbox', onclick: () => {
-    mixBox.hidden = !mixBox.hidden; mixBtn.setAttribute('aria-expanded', String(!mixBox.hidden));
-  } }, icon('wheat'), L('Promijeni mješavinu', 'Change the mix'));
-  mixBox.append(flourBox, addRow, suggBox, h('button', { type: 'button', class: 'sh-fchip dg-tblbtn', onclick: () => flourTable(have) }, icon('list'), L('Tablica brašna', 'Flour table')));
+  const goalBtn = h('button', { type: 'button', class: 'sh-fchip dg-goalbtn', 'aria-expanded': 'false', 'aria-controls': 'dg-suggbox', onclick: () => openPanel('goal') },
+    icon('idea'), L('Kakvo tijesto želiš?', 'What should it be like?'));
+  const mixBtn = h('button', { type: 'button', class: 'sh-fchip dg-mixbtn', 'aria-expanded': 'false', 'aria-controls': 'dg-mixbox', onclick: () => openPanel('hand') },
+    icon('list'), L('Udjeli ručno', 'Shares by hand'));
+  suggBox.id = 'dg-suggbox';
+  mixBox.append(h('p', { class: 'dg-hint' }, L('Pomakni klizač ili dodirni postotak – ostala brašna se prilagode tako da zbroj uvijek bude 100 %.', 'Move a slider or tap a percentage – the other flours make room, so it always adds up to 100 %.')), flourBox, addRow);
   // what this mix means for the dough: warnings and tips
   function flourNotes() {
     const info = blendInfo(s.blend);
@@ -1061,9 +1082,10 @@ export function doughPanel() {
       info.abs >= 0.5 ? L(`upija ${pc(info.abs)} % više vode od Tip 00`, `takes ${pc(info.abs)} % more water than Tip 00`) : info.abs <= -0.5 ? L(`upija ${pc(-info.abs)} % manje vode od Tip 00`, `takes ${pc(-info.abs)} % less water than Tip 00`) : '',
       adjNote].filter(Boolean).join(' · ');
     const w = checkRecipe(kind, s, have).filter((x) => x.where === 'flour').map((x) => [x.lvl, x.text]);
-    if (pctOf('rye') >= 30) w.push(['tip', L('Raž gotovo nema gluten: tijesto je ljepljivo – mijesi kraće, radi mokrim rukama, kalup pomaže.', 'Rye has hardly any gluten: the dough is sticky – knead less, use wet hands, a tin helps.')]);
-    if (pctOf('whole', 'spelt_whole', 't1100') >= 30 && !autolyse(kind, s).on) w.push(['tip', L('Puno integralnog: brašno i vodu ostavi 30 min prije kvasca i soli (autoliza) – lakše se mijesi i bolje naraste.', 'Lots of wholemeal: leave the flour and water for 30 min before the yeast and salt (autolyse) – easier to knead, rises better.')]);
+    if (pctOf('rye', 'rye_whole') >= 30) w.push(['tip', L('Raž gotovo nema gluten: tijesto je ljepljivo – mijesi kraće, radi mokrim rukama, kalup pomaže.', 'Rye has hardly any gluten: the dough is sticky – knead less, use wet hands, a tin helps.')]);
+    if (pctOf('whole', 'spelt_whole', 't1100', 'rye_whole') >= 30 && !autolyse(kind, s).on) w.push(['tip', L('Puno integralnog: brašno i vodu ostavi 30 min prije kvasca i soli (autoliza) – lakše se mijesi i bolje naraste.', 'Lots of wholemeal: leave the flour and water for 30 min before the yeast and salt (autolyse) – easier to knead, rises better.')]);
     if (pctOf('spelt', 'spelt_whole') >= 40) w.push(['tip', L('Pir ima nježan gluten: mijesi samo 5–6 minuta i ne predugo diži.', 'Spelt has delicate gluten: knead only 5–6 minutes and don’t over-rise it.')]);
+    if (pctOf('buckwheat') > 0 && pctOf('buckwheat') <= 30) w.push(['tip', L('Heljdino daje orašast okus i tamniju boju; nema gluten, pa ga drži do 20 %.', 'Buckwheat gives a nutty taste and a darker colour; it has no gluten, so keep it under 20 %.')]);
     if (pctOf('corn') > 0 && pctOf('corn') <= 30) w.push(['tip', L('Kukuruzno daje slatkast okus, žutu boju i hrskavu koru; nema gluten, pa ga drži do 25 %.', 'Corn gives a sweet taste, a yellow colour and a crisp crust; it has no gluten, so keep it under 25 %.')]);
     if (pctOf('durum') >= 30) w.push(['tip', L('Durum daje zlatnu, hrskavu koru i čvršću sredinu.', 'Durum gives a golden, crisp crust and a firmer crumb.')]);
     warnBox.replaceChildren(...w.map(([k, t]) => h('p', { class: `dg-warn is-${k}` }, icon(k === 'tip' ? 'idea' : 'alert'), h('span', {}, t))));
@@ -1246,7 +1268,7 @@ export function doughPanel() {
       hero,
       // ---- recipe
       h('section', { class: 'dg-card', 'data-tab': 'recipe' }, h('h4', {}, L('Koliko', 'How much')), lastBake, qtyBox, qtyNote),
-      h('section', { class: 'dg-card dg-flourcard', 'data-tab': 'recipe' }, h('h4', {}, L('Brašna', 'Flours')), haveBox, mixLine, blendInfoEl, warnBox, h('div', { class: 'dg-mixrow' }, mixBtn), mixBox),
+      h('section', { class: 'dg-card dg-flourcard', 'data-tab': 'recipe' }, h('h4', {}, L('Brašna', 'Flours')), haveBox, mixLine, blendInfoEl, warnBox, h('div', { class: 'dg-mixrow' }, goalBtn, mixBtn), suggBox, mixBox),
       h('section', { class: 'dg-card dg-whencard', 'data-tab': 'recipe' }, h('h4', {}, L('Kada', 'When')), planSeg, readyRow, leavenSeg, fridgeTog, ...(riseHere ? [roomRow, coldRow] : []), tempRow, whenSum, whenNote,
         h('small', { class: 'dg-hint dg-yeast' })),
       h('section', { class: 'dg-card dg-morecard', 'data-tab': 'recipe' }, moreBtn, moreSum, moreBody),

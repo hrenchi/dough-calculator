@@ -253,7 +253,7 @@ async function check(name, fn) {
     const ticked = await page.evaluate(() => [...document.querySelectorAll('.dg-hchip[aria-pressed="true"]')].map((b) => b.textContent).join());
     if (!/Manitoba/.test(ticked) || !/odabrana/.test(back)) return `natrag s Manitobom: ${ticked} / ${back}`;
     await page.click('.dg-mixbtn');
-    await page.click('.dg-mixbox .dg-add'); await page.waitForTimeout(150); // a flour added to the mix by hand
+    await page.selectOption('.dg-addsel', { index: 1 }); await page.waitForTimeout(150); // a flour added to the mix by hand
     const hand = await mix();
     await page.click('.dg-mixline .dg-link'); await page.waitForTimeout(150); // back to automatic
     await page.click('.dg-mixbtn');
@@ -677,6 +677,20 @@ async function check(name, fn) {
     const r = await page.evaluate(() => { const x = document.querySelector('.dg-qty .dg-range'); return { v: Number(x.value), max: Number(x.max) }; });
     await page.click('.dg-byseg [data-by="pan"]'); await page.selectOption('.dg-focpan', 'r3040'); await page.click('[data-thick="classic"]'); await page.click('.dg-kinds button >> nth=0');
     return (r.v === 2500 && r.max >= 2500) || `klizač ${r.v} (do ${r.max}), a iznos 2500`;
+  });
+
+  await check('mješavina: tablica uz brašna (sve vrste), „Kakvo tijesto želiš?” i „Udjeli ručno” odvojeno', async () => {
+    await page.click('.dg-tab[data-to="recipe"]'); await page.click('.dg-kinds button >> nth=1'); await page.waitForTimeout(150);
+    await page.click('.dg-tbllink'); await page.waitForSelector('.dg-tdlg');
+    const rows = await page.$$eval('.dg-tdlg tbody tr th', (x) => x.map((e) => e.textContent).join('|'));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+    for (const name of ['Tip 1', 'Tip 2', 'Raženo integralno|Wholemeal rye', 'Heljdino|Buckwheat']) if (!new RegExp(name).test(rows)) return 'tablica bez: ' + name;
+    await page.click('.dg-goalbtn'); await page.waitForTimeout(150);
+    const goalOpen = await page.evaluate(() => !document.querySelector('.dg-suggbox').hidden && document.querySelector('.dg-mixbox').hidden && document.querySelectorAll('.dg-goal').length >= 3);
+    await page.click('.dg-mixbtn'); await page.waitForTimeout(150);
+    const handOpen = await page.evaluate(() => document.querySelector('.dg-suggbox').hidden && !document.querySelector('.dg-mixbox').hidden && !!document.querySelector('.dg-mixbox .dg-addsel, .dg-mixbox .dg-hint'));
+    await page.click('.dg-mixbtn'); await page.click('.dg-kinds button >> nth=0');
+    return (goalOpen && handOpen) || `cilj otvoren: ${goalOpen}, ručno otvoreno: ${handOpen}`;
   });
 
   await check('bez grešaka i bez zahtjeva prema vani', () => (errors.length || outside.length ? JSON.stringify({ errors, outside }) : true));

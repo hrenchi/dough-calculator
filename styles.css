@@ -783,3 +783,11 @@ dialog.sheet { background: var(--card); border: 0; border-radius: 24px; }
 .dg-bar span[hidden] { display: none; }
 /* the rise's recommendation keeps its room, so the rows under it don't jump while sliding */
 .dg-whencard .dg-sl > .dg-hint, .dg-byhand ~ .dg-sl > .dg-hint { min-height: calc(2 * 1.45em); }
+
+/* ---- Flours: the table link under the chips; the two ways to change the mix */
+.dg-tblline { margin: 4px 0 0; }
+.dg-mixrow { flex-wrap: wrap; gap: 8px; }
+.dg-goalbtn[aria-expanded="true"], .dg-mixbtn[aria-expanded="true"] { background: var(--text); color: var(--bg); }
+.dg-addsel { width: 100%; min-height: 44px; }
+.dg-suggbox { gap: 10px; }
+.dg-goalbtn { min-height: 40px; }
