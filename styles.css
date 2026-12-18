@@ -705,3 +705,7 @@ dialog.sheet { border-radius: var(--r-panel); border: 1px solid var(--line); }
 .dg-dinfo small { color: var(--gold); font-size: 13px; }
 .dg-dtext { color: var(--muted); font-size: 13.5px; font-style: italic; overflow-wrap: anywhere; }
 @media print { .dg-ovencard, .dg-diarycard, .dg-awake { display: none !important; } }
+/* the link to report a bug, under the footer's line */
+.dc-bug { display: inline-block; margin-top: 8px; padding: 6px 14px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--crust-text, var(--crust)); font: 400 14px/1.2 var(--serif); font-style: normal; text-decoration: none; }
+.dc-bug:hover { border-color: var(--gold); }
+.dc-foot { display: flex; flex-direction: column; align-items: center; }

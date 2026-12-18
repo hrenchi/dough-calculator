@@ -489,6 +489,12 @@ async function check(name, fn) {
     return true;
   });
 
+  await check('podnožje: poveznica za prijavu greške', () => page.evaluate(() => {
+    const a = document.querySelector('.dc-foot a.dc-bug');
+    if (!a) return 'nema poveznice';
+    return (a.href === 'https://github.com/hrenchi/dough-calculator/issues/new/choose' && a.target === '_blank' && /noopener/.test(a.rel)) || `${a.href} ${a.target} ${a.rel}`;
+  }));
+
   await check('bez grešaka i bez zahtjeva prema vani', () => (errors.length || outside.length ? JSON.stringify({ errors, outside }) : true));
 
   await browser.close(); server.close();
