@@ -636,6 +636,16 @@ async function check(name, fn) {
     return !bad.length || [...new Set(bad)].slice(0, 5).join(' | ');
   });
 
+  await check('promjena vrste uvijek otvara Recept', async () => {
+    const seen = [];
+    for (const [from, k] of [['weigh', 1], ['bake', 2], ['bake', 0]]) {
+      await page.click(`.dg-tab[data-to="${from}"]`); await page.waitForTimeout(100);
+      await page.click(`.dg-kinds button >> nth=${k}`); await page.waitForTimeout(150);
+      seen.push(await page.getAttribute('.dg-tab[aria-selected="true"]', 'data-to'));
+    }
+    return seen.every((t) => t === 'recipe') || 'otvoreno: ' + seen.join(', ');
+  });
+
   await check('bez grešaka i bez zahtjeva prema vani', () => (errors.length || outside.length ? JSON.stringify({ errors, outside }) : true));
 
   await browser.close(); server.close();

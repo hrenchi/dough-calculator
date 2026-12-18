@@ -677,7 +677,7 @@ export function doughPanel() {
   const kinds = h('div', { class: 'dg-kinds', role: 'radiogroup', 'aria-label': L('Vrsta tijesta', 'Kind of dough') });
   const paintKinds = () => kinds.replaceChildren(...Object.entries(KINDS).map(([k, v]) => h('button', {
     type: 'button', role: 'radio', class: 'dg-kind', 'aria-checked': String(k === kind),
-    onclick: () => { if (k === kind) return; kind = k; s = all[k]; build(true); save(); },
+    onclick: () => { if (k === kind) return; kind = k; s = all[k]; build(true); save(); setTab('recipe'); }, // a new kind starts at its recipe
   }, icon(v.ic), h('span', {}, v.name()))));
 
   // ---- the sum at the top: the whole dough and a bar of what it is made of
