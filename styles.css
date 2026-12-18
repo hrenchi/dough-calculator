@@ -679,3 +679,37 @@ dialog.sheet { border-radius: var(--r-panel); border: 1px solid var(--line); }
 /* ---- Share: one button, a small window */
 .dg-sharebody { gap: 8px; padding-top: 14px; }
 .dg-sharebody .if-btn { justify-content: center; min-height: 48px; font-size: 15px; }
+
+/* ---- How much (pizza): by the pizzas or from the flour; When: yeast or sourdough */
+.dg-byseg button, .dg-leaven .pd-seg button { min-height: 36px; padding: 0 14px; font-size: 14px; }
+.dg-leaven { flex-wrap: wrap; }
+.dg-lastbake { margin: 0; padding: 8px 10px; border-radius: var(--r-row); background: var(--panel); border: 1px dashed var(--line); font-style: italic; }
+.dg-lastbake[hidden] { display: none; }
+
+/* ---- Bake: now – the step to do, big */
+.dg-nowbox { display: flex; flex-direction: column; gap: 10px; }
+.dg-nowstep { color: var(--muted); font-family: var(--serif); font-size: 15px; }
+.dg-nowtext { margin: 0; font-size: 21px; line-height: 1.4; }
+.dg-nowacts { display: flex; align-items: center; gap: 10px; }
+.dg-nowdone { min-height: 52px; padding: 0 26px; font-size: 17px; }
+.dg-nowdone .icon { width: 20px; height: 20px; }
+.dg-nownext { color: var(--muted); font-size: 14px; line-height: 1.4; }
+.dg-awake { font-style: italic; }
+
+/* ---- Bake: the oven */
+.dg-ovenbox { display: flex; flex-direction: column; gap: 10px; }
+.dg-ovenbox .pd-seg button { min-height: 36px; padding: 0 14px; font-size: 14px; }
+.dg-ovenmax { width: auto; min-width: 7em; }
+
+/* ---- Bake: the diary */
+.dg-diary { display: flex; flex-direction: column; gap: 10px; }
+.dg-stars { display: flex; gap: 2px; }
+.dg-star { font-size: 30px; line-height: 1; padding: 2px 4px; color: var(--gold); }
+.dg-dnote { height: auto; min-height: 64px; padding: 10px 12px; resize: vertical; font: inherit; }
+.dg-dsave { align-self: flex-start; }
+.dg-drow { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px dotted color-mix(in srgb, var(--text) 30%, transparent); }
+.dg-dinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dg-dinfo strong { font: 400 17px/1.2 var(--display); }
+.dg-dinfo small { color: var(--gold); font-size: 13px; }
+.dg-dtext { color: var(--muted); font-size: 13.5px; font-style: italic; overflow-wrap: anywhere; }
+@media print { .dg-nowcard, .dg-ovencard, .dg-diarycard { display: none !important; } }

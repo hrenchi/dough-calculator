@@ -306,12 +306,97 @@ async function check(name, fn) {
     return sum2.includes(`Počni: ${now}`) || 'nakon „ponovno od sada”: ' + sum2;
   });
 
+  await check('kiselo tijesto: brašno i voda startera ulaze u tijesto, duže dizanje', () => page.evaluate(async () => {
+    const dg = await import('./js/dough.js');
+    const s = { by: 'flour', flour: 500, balls: 1, ball: 900, hyd: 72, salt: 2, oil: 0, honey: 0, seeds: 0, blend: [{ id: 't550', pct: 100 }], temp: 23, cold: false, coldH: 12, room: 6, leaven: 'sour' };
+    const n = dg.doughNumbers('bread', s);
+    if (!n.sour || n.dry !== 0) return 'kvasac uz kiselo: ' + n.dry;
+    if (n.starterPct < 5 || n.starterPct > 35) return 'kiselo %: ' + n.starterPct;
+    const fl = n.flours.reduce((a, f) => a + f.g, 0) + n.starter / 2;
+    const wa = n.water + n.starter / 2;
+    if (Math.abs(fl - 500) > 0.01 || Math.abs(wa - 360) > 0.01) return `brašno ${fl}, voda ${wa}`;
+    const yeast = dg.doughNumbers('bread', { ...s, leaven: 'yeast' });
+    if (Math.abs(yeast.total - n.total) > yeast.dry + 0.01) return `ukupno ${n.total} / ${yeast.total}`;
+    if (dg.planRise('bread', s, null, false).room <= dg.planRise('bread', { ...s, leaven: 'yeast' }, null, false).room) return 'kiselo se ne diže duže';
+    if (dg.doughNumbers('brioche', { ...s, eggs: 20, butter: 20, leaven: 'sour' }).sour) return 'brioš s kiselim';
+    return true;
+  }));
+
+  await check('kiselo tijesto u kruhu: vaga, hranjenje, miješanje', async () => {
+    await page.click('.dg-tab[data-to="recipe"]');
+    await page.click('.dg-kinds button >> nth=1'); await page.waitForTimeout(150);
+    await page.click('[data-leaven="sour"]'); await page.waitForTimeout(150);
+    const r = await page.evaluate(() => {
+      const cell = (k) => [...document.querySelectorAll('.dg-weighcard .dg-ing')].find((c) => c.textContent.includes(k));
+      if (!cell('kiselo') || cell('kiselo').hidden) return 'nema startera na vagi';
+      if (!cell('Suhi kvasac').hidden) return 'suhi kvasac se još vidi';
+      const m = document.querySelector('.dg-methodcard').textContent;
+      if (!/Nahrani kiselo tijesto/.test(m) || !/aktivno kiselo tijesto \(\d+ g\)/.test(m)) return 'postupak: ' + m.slice(0, 160);
+      return /Kiselo tijesto se računa/.test(document.querySelector('.dg-yeast').textContent) || 'savjet o kvascu';
+    });
+    await page.click('[data-leaven="yeast"]'); await page.click('.dg-kinds button >> nth=0'); await page.waitForTimeout(150);
+    return r;
+  });
+
+  await check('pizza iz brašna koje imam: broj loptica slijedi brašno', async () => {
+    await page.click('[data-by="flour"]'); await page.waitForTimeout(150);
+    await page.fill('.dg-qty .dg-gin >> nth=0', '1000'); await page.press('.dg-qty .dg-gin >> nth=0', 'Tab'); await page.waitForTimeout(500);
+    const hero = await page.textContent('.dg-hero');
+    const m = hero.match(/(\d+) × ([\d.]+) g/);
+    const method = await page.textContent('.dg-methodcard');
+    await page.click('[data-by="balls"]'); await page.waitForTimeout(150);
+    for (let i = 0; i < 6 && !/4 × /.test(await page.textContent('.dg-hero')); i++) { await page.click('.dg-stepbtns button >> nth=0'); await page.waitForTimeout(80); } // back to 4 pizzas
+    if (!m) return 'hero: ' + hero;
+    if (!/1\.0\d\d g brašna|1\.000 g/.test(method) && !method.includes(`na ${m[1]} dijela`)) return 'postupak ne dijeli na ' + m[1];
+    return (Number(m[1]) >= 5 && Number(m[1]) <= 7) || 'loptica: ' + m[1];
+  });
+
+  await check('pećnica: ventilator −20 °C, najviša temperatura i vrijeme pizze', async () => {
+    await page.click('.dg-tab[data-to="bake"]');
+    await page.selectOption('.dg-ovenmax', '300'); await page.waitForTimeout(150);
+    const hot = await page.textContent('.dg-methodcard');
+    await page.click('[data-fan="true"]'); await page.waitForTimeout(150);
+    const fan = await page.textContent('.dg-methodcard');
+    await page.click('[data-fan="false"]'); await page.selectOption('.dg-ovenmax', '250'); await page.waitForTimeout(150);
+    const back = await page.textContent('.dg-methodcard');
+    if (!/300 °C/.test(hot) || !/4–5 minuta/.test(hot)) return '300 °C: ' + hot.slice(0, 120);
+    if (!/280 °C/.test(fan)) return 'ventilator nije 280 °C';
+    return (/250 °C/.test(back) && /8–10 minuta/.test(back)) || 'natrag na 250 °C';
+  });
+
+  await check('sada: korak na redu, „Gotovo” ga kvači; kvačice pripadaju jednom pečenju', async () => {
+    const first = await page.textContent('.dg-nowtext');
+    if (!/Odvaži/.test(first)) return 'prvi korak: ' + first;
+    await page.click('.dg-nowdone'); await page.waitForTimeout(150);
+    const second = await page.textContent('.dg-nowtext');
+    const ticked = await page.getAttribute('.dg-mline >> nth=0', 'aria-checked');
+    if (second === first || ticked !== 'true') return `nakon „Gotovo”: ${second} / ${ticked}`;
+    await page.reload(); await page.waitForSelector('.dg-hero');
+    if ((await page.getAttribute('.dg-mline >> nth=0', 'aria-checked')) !== 'true') return 'kvačica se ne pamti';
+    await page.click('.dg-tab[data-to="recipe"]'); await page.selectOption('.dg-day', '3'); await page.waitForTimeout(150);
+    const after = await page.getAttribute('.dg-mline >> nth=0', 'aria-checked');
+    await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('dc_dough_done')); d.pizza = { keys: ['weigh:0'], end: Date.now() - 5 * 3_600_000 }; localStorage.setItem('dc_dough_done', JSON.stringify(d)); });
+    await page.reload(); await page.waitForSelector('.dg-hero');
+    const old = await page.getAttribute('.dg-mline >> nth=0', 'aria-checked');
+    return (after === 'false' && old === 'false') || `novi plan: ${after}, staro pečenje: ${old}`;
+  });
+
+  await check('dnevnik: ocjena i bilješka, „prošli put” na receptu', async () => {
+    await page.click('.dg-tab[data-to="bake"]');
+    await page.click('.dg-star >> nth=3'); await page.fill('.dg-dnote', 'malo plosnato'); await page.click('.dg-dsave'); await page.waitForTimeout(150);
+    const row = await page.textContent('.dg-drow');
+    if (!/★★★★☆/.test(row) || !/malo plosnato/.test(row)) return 'zapis: ' + row;
+    await page.click('.dg-tab[data-to="recipe"]');
+    const last = await page.textContent('.dg-lastbake');
+    return (/Prošli put/.test(last) && /★★★★☆/.test(last) && /malo plosnato/.test(last)) || 'prošli put: ' + last;
+  });
+
   await check('podijeli → kopiraj recept: naslov, sastojci, postupak', async () => {
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base.replace(/\/$/, '') });
     await page.click('.dg-tab[data-to="weigh"]');
     await page.click('.dg-sharebtn'); await page.click('.dg-sharedlg .dg-copy'); await page.waitForTimeout(300);
     const txt = await page.evaluate(() => navigator.clipboard.readText());
-    if (!/Tijesto za pizzu \(4 × 280 g/.test(txt) || !/Sastojci:/.test(txt) || !/• \d+ g brašna Tip 00/.test(txt) || !/Postupak:/.test(txt) || !/Pećnica: .*275 °C/.test(txt)) return txt.slice(0, 400);
+    if (!/Tijesto za pizzu \(4 × 280 g/.test(txt) || !/Sastojci:/.test(txt) || !/• \d+ g brašna Tip 00/.test(txt) || !/Postupak:/.test(txt) || !/Pećnica: .*250 °C/.test(txt)) return txt.slice(0, 400);
     return true;
   });
 
@@ -351,6 +436,22 @@ async function check(name, fn) {
     try { await p2.reload(); await p2.waitForSelector('.dg-hero', { timeout: 5000 }); } finally { await ctx.setOffline(false); }
     await p2.close();
     return true;
+  });
+
+  await check('nova verzija: kopija javlja svoju verziju, stranica nudi ponovno učitavanje', async () => {
+    const p2 = await ctx.newPage();
+    await p2.goto(base); await p2.evaluate(() => navigator.serviceWorker.ready);
+    await p2.reload(); await p2.waitForSelector('.dg-hero');
+    const v = await p2.evaluate(() => new Promise((ok) => {
+      navigator.serviceWorker.addEventListener('message', (e) => ok(e.data?.version), { once: true });
+      navigator.serviceWorker.controller.postMessage('version');
+    }));
+    const app = await p2.evaluate(async () => (await import('./js/app.js')).VERSION);
+    if (v !== `dough-v${app}`) return `kopija ${v}, stranica ${app}`;
+    await p2.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { version: 'dough-v0.0.1' } })));
+    const t = await p2.textContent('.toasts').catch(() => '');
+    await p2.close();
+    return /Nova verzija je spremna|A new version is ready/.test(t) || 'nema obavijesti: ' + t;
   });
 
   await check('spora mreža: nakon 2,5 s spremljena kopija', async () => {

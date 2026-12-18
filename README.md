@@ -8,6 +8,9 @@ Pizza, bread, focaccia and brioche rolls: say how much, tick the flours you have
 - „Gotovo u…” s hladnjakom ili bez – dizanje se izračuna samo · "Ready at…", with the fridge or without – the rise is worked out for you
 - Označena brašna biraju mješavinu; ručno, prema cilju i tablica brašna pod „Promijeni mješavinu” · The flours you tick pick the mix; by hand, by goal and the flour table under "Change the mix"
 - „Prilagodi tijesto” (zatvoreno dok ne zatreba): voda, sol, ulje, med, sjemenke, autoliza, dizanje ručno – s rasponom i objašnjenjem za svaki · "Adjust the dough" (closed until wanted): each amount with its range and a note
+- Kvasac ili kiselo tijesto (starter): brašno i voda startera ulaze u recept, dizanje je duže · Yeast or a sourdough starter: its flour and water count in the recipe, the rise is longer
+- Pizza po broju ili iz brašna koje imaš; pećnica s ventilatorom ili bez i njezina najviša temperatura · Pizza by the number or from the flour you have; a fan oven or not, and how hot it goes
+- Kartica Pečenje: korak na redu velikim slovima, zaslon ostaje upaljen, kvačice za jedno pečenje, dnevnik s ocjenom i bilješkom · Bake tab: the step to do now in big type, the screen stays on, ticks for one bake, a diary with a rating and a note
 - Kruh u lijevanom loncu, kalupu ili na limu; **Moji recepti** – postavke spremljene pod imenom · Bread in a pot, a loaf tin or on a tray; My recipes – settings saved under a name
 - Podijeli recept: kopiraj, pošalji ili ispiši (vaganje i postupak) · Share the recipe: copy, send or print (weighing and method)
 - Hrvatski i engleski; boje prate svijetlu ili tamnu temu uređaja · Croatian and English; the colours follow the device's light or dark setting

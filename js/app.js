@@ -3,11 +3,11 @@
 // the offline copy (sw.js). Nothing is sent anywhere – the numbers, the
 // flours you have and the timers stay in this browser (localStorage).
 // =====================================================================
-import { L, LANG, h, icon, setLang } from './base.js';
+import { L, LANG, h, icon, setLang, toast } from './base.js';
 import { doughPanel } from './dough.js';
 import { timersButton } from './timers.js';
 
-export const VERSION = '1.3.2';
+export const VERSION = '1.4.0';
 
 // ---- colours: the device's light or dark setting (the browser bar follows it)
 const meta = document.querySelector('meta[name="theme-color"]');
@@ -29,5 +29,21 @@ document.body.append(
 
 // ---- offline: the files are kept by the service worker (not on file://)
 if ('serviceWorker' in navigator && location.protocol !== 'file:' && !new URLSearchParams(location.search).has('nosw')) {
-  navigator.serviceWorker.register('./sw.js').catch(() => { /* still works online */ });
+  const sw = navigator.serviceWorker;
+  // a copy newer than this page (a new version came while it was open, or the page came from the copy): offer a reload
+  let offered = false;
+  sw.addEventListener('message', (e) => {
+    const v = e.data?.version;
+    if (!v || v === `dough-v${VERSION}` || offered) return;
+    offered = true;
+    toast(L('Nova verzija je spremna', 'A new version is ready'), 'info', { action: L('Učitaj', 'Reload'), onAction: () => location.reload() });
+  });
+  const ask = () => sw.controller?.postMessage('version');
+  sw.addEventListener('controllerchange', ask);
+  sw.register('./sw.js').then((reg) => {
+    ask();
+    // an open page looks for a new version every hour and when it is looked at again
+    setInterval(() => reg.update().catch(() => {}), 3_600_000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => { /* still works online */ });
 }
