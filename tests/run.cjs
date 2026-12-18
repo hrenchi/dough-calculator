@@ -315,11 +315,11 @@ async function check(name, fn) {
       tray: dg.fromPan('bread', { ...b, pan: 'tray' }), r3040: dg.panFlour('focaccia', f), o26thin: dg.panFlour('focaccia', { ...f, fpan: 'o26', thick: 'thin' }),
       custom: dg.panFlour('focaccia', { ...f, fpan: 'custom', fw: 20, fl: 20, thick: 'thick' }), wild: dg.panFlour('focaccia', { ...f, fpan: 'custom', fw: 999, fl: -5 }),
     };
-    const want = { pot3: 400, pot5: 670, tin25: 350, tray: false, r3040: 500, o26thin: 170, custom: 210, wild: 250 };
+    const want = { pot3: 500, pot5: 830, tin25: 350, tray: false, r3040: 500, o26thin: 170, custom: 210, wild: 250 };
     const bad = Object.keys(want).filter((k) => got[k] !== want[k]);
     if (bad.length) return bad.map((k) => `${k}: ${got[k]} (≠ ${want[k]})`).join(', ');
     const n = dg.doughNumbers('bread', { ...b, potSize: 5, hyd: 72, salt: 2, oil: 0, honey: 1, seeds: 0, blend: [{ id: 'tip00', pct: 100 }], room: 3, temp: 23 });
-    return n.flour === 670 || 'tijesto iz lonca od 5 L: ' + n.flour;
+    return n.flour === 830 || 'tijesto iz lonca od 5 L: ' + n.flour;
   }));
 
   await check('posuda u stranici: lonac od 5 L, pa „Brašnu” zadrži iznos; focaccia u okruglom kalupu', async () => {
@@ -328,11 +328,11 @@ async function check(name, fn) {
     await page.click('.dg-pan [data-pan="pot"]'); await page.waitForTimeout(100);
     await page.selectOption('.dg-potsize', '5'); await page.waitForTimeout(200);
     const hero = await page.textContent('.dg-hero'); const fl = await page.textContent('.dg-panflour');
-    if (!/lonac od lijevanog željeza 5 L/.test(hero) || !/670 g/.test(fl)) return `lonac 5 L: ${hero} / ${fl}`;
+    if (!/lonac od lijevanog željeza 5 L/.test(hero) || !/830 g/.test(fl)) return `lonac 5 L: ${hero} / ${fl}`;
     await page.click('.dg-byseg [data-by="flour"]'); await page.waitForTimeout(150);
     const val = await page.textContent('.dg-qty .dg-val');
     await page.click('.dg-byseg [data-by="pan"]'); await page.selectOption('.dg-potsize', '3'); await page.waitForTimeout(100);
-    if (!/670 g/.test(val)) return 'ručno brašno nije preuzelo 670 g: ' + val;
+    if (!/830 g/.test(val)) return 'ručno brašno nije preuzelo 830 g: ' + val;
     await page.click('.dg-kinds button >> nth=2'); await page.waitForTimeout(150);
     await page.selectOption('.dg-focpan', 'o26'); await page.waitForTimeout(200);
     const foc = await page.textContent('.dg-panflour');

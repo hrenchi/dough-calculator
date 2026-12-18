@@ -23,7 +23,7 @@ const KINDS = {
   },
   bread: {
     name: () => L('Kruh', 'Bread'), ic: 'bread',
-    d: { by: 'pan', balls: 1, ball: 650, flour: 400, hyd: 72, salt: 2, oil: 0, honey: 1, seeds: 0, blend: [{ id: 'tip00', pct: 40 }, { id: 'manitoba', pct: 60 }], room: 2.5, cold: false, coldH: 12, temp: 23, pan: 'pot', potSize: 3, tinSize: 30 },
+    d: { by: 'pan', balls: 1, ball: 650, flour: 500, hyd: 72, salt: 2, oil: 0, honey: 1, seeds: 0, blend: [{ id: 'tip00', pct: 40 }, { id: 'manitoba', pct: 60 }], room: 2.5, cold: false, coldH: 12, temp: 23, pan: 'pot', potSize: 3, tinSize: 30 },
   },
   focaccia: {
     name: () => L('Focaccia', 'Focaccia'), ic: 'focaccia',
@@ -59,11 +59,11 @@ export function soundSettings(kind, stored) {
 const isRich = (kind) => kind === 'brioche';
 // what the bread bakes in: a cast-iron pot with a lid (the default), a loaf tin, or free-form on a tray
 export const PANS = {
-  pot: { name: () => L('Lonac od lijevanog željeza', 'Cast-iron pot'), most: 500, oven: 230,
-    hint: (v) => (v <= 400 ? L('jedna štruca za lonac od lijevanog željeza od 3 L s poklopcem – kruh se peče u njemu', 'one loaf for a 3 L cast-iron pot with a lid – the bread bakes in it')
-      : v <= 500 ? L('najviše što stane u lonac od 3 L – s loncem od 4–5 L je lakše', 'the most a 3 L pot takes – a 4–5 L pot is easier')
+  pot: { name: () => L('Lonac od lijevanog željeza', 'Cast-iron pot'), most: 600, oven: 230,
+    hint: (v) => (v <= 500 ? L('jedna štruca za lonac od lijevanog željeza od 3 L s poklopcem – kruh se peče u njemu', 'one loaf for a 3 L cast-iron pot with a lid – the bread bakes in it')
+      : v <= 600 ? L('najviše što stane u lonac od 3 L – s loncem od 4–5 L je lakše', 'the most a 3 L pot takes – a 4–5 L pot is easier')
         : L('prevelika štruca za lonac od 3 L: uzmi lonac od 5 L ili napravi dvije štruce', 'too big a loaf for a 3 L pot: use a 5 L pot or make two loaves')),
-    big: () => L('Više od 500 g brašna je prevelika štruca za lonac od lijevanog željeza od 3 L (u kojem se kruh peče) – uzmi lonac od 5 L ili napravi dvije štruce.', 'Over 500 g of flour makes too big a loaf for a 3 L cast-iron pot (the bread bakes in it) – use a 5 L pot or make two loaves.') },
+    big: () => L('Više od 600 g brašna je prevelika štruca za lonac od lijevanog željeza od 3 L (u kojem se kruh peče) – uzmi lonac od 5 L ili napravi dvije štruce.', 'Over 600 g of flour makes too big a loaf for a 3 L cast-iron pot (the bread bakes in it) – use a 5 L pot or make two loaves.') },
   tin: { name: () => L('Kalup', 'Loaf tin'), most: 550, oven: 220,
     hint: (v) => (v <= 350 ? L('mali kalup za kruh, ~25 cm', 'a small loaf tin, ~25 cm') : v <= 550 ? L('obični kalup za kruh, ~30 cm', 'a standard loaf tin, ~30 cm')
       : L('previše za jedan kalup: dva kalupa', 'too much for one tin: use two tins')),
@@ -78,7 +78,7 @@ const panOf = (s) => PANS[s.pan] ?? PANS.pot;
 // the flour from the pan you have: a cast-iron pot (litres) or a loaf tin (length) for bread;
 // a tray or a round tin (its area × how thick) for focaccia. A bread on a tray has no limit.
 // ---------------------------------------------------------------------
-export const POT_FLOUR = { 2: 270, 3: 400, 4: 530, 5: 670, 6: 800 };     // L → g of flour (one loaf with room to rise)
+export const POT_FLOUR = { 2: 330, 3: 500, 4: 670, 5: 830, 6: 1000 };    // L → g of flour (~167 g a litre: 3 L = 500 g, one loaf with room to rise)
 export const TIN_FLOUR = { 20: 250, 25: 350, 30: 500, 35: 650 };         // cm → g (30 cm ≈ a 1 kg loaf)
 export const FOC_PANS = [
   { id: 'r3040', w: 30, l: 40 }, { id: 'r2535', w: 25, l: 35 }, { id: 'r2030', w: 20, l: 30 },
