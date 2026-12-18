@@ -94,6 +94,9 @@ async function check(name, fn) {
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   const base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
+  // the first-time tour would cover the page: the other checks start as if it was already seen
+  const plainContext = browser.newContext.bind(browser);
+  browser.newContext = async (o) => { const c = await plainContext(o); await c.addInitScript(() => { try { if (!localStorage.getItem('dc_tour')) localStorage.setItem('dc_tour', '1'); } catch { /* none */ } }); return c; };
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'hr-HR' });
   const page = await ctx.newPage();
   const errors = []; const outside = [];
@@ -455,8 +458,8 @@ async function check(name, fn) {
     await page.emulateMedia({ colorScheme: 'light' });
     if (light === dark) return 'ista boja: ' + light;
     const btns = await page.$$('.dc-head .dc-hbtn');
-    if (btns.length !== 2) return 'gumba u zaglavlju: ' + btns.length;
-    await btns[1].click(); await page.waitForSelector('.dg-hero');
+    if (btns.length !== 3) return 'gumba u zaglavlju: ' + btns.length;
+    await page.click('.dc-head .dc-hbtn[lang]'); await page.waitForSelector('.dg-hero');
     const h1 = await page.textContent('h1');
     return /Dough calculator/.test(h1) || 'h1: ' + h1;
   });
@@ -694,6 +697,35 @@ async function check(name, fn) {
     const handOpen = await page.evaluate(() => document.querySelector('.dg-suggbox').hidden && !document.querySelector('.dg-mixbox').hidden && !!document.querySelector('.dg-mixbox .dg-addsel, .dg-mixbox .dg-hint'));
     await page.click('.dg-mixbtn'); await page.click('.dg-kinds button >> nth=0');
     return (goalOpen && handOpen) || `cilj otvoren: ${goalOpen}, ručno otvoreno: ${handOpen}`;
+  });
+
+  await check('obilazak: sam prvi put, svi koraci na ekranu, „?” ga ponovi, Esc zatvara', async () => {
+    const c2 = await plainContext({ viewport: { width: 360, height: 700 } });
+    const p3 = await c2.newPage(); const errs = []; p3.on('pageerror', (e) => errs.push(e.message));
+    await p3.addInitScript(() => { if (!sessionStorage.x) { localStorage.setItem('dc_lang', 'hr'); sessionStorage.x = 1; } });
+    await p3.goto(base + '?nosw');
+    try { await p3.waitForSelector('dialog.tour[open]', { timeout: 3000 }); } catch { await c2.close(); return 'obilazak se nije otvorio prvi put'; }
+    const bad = [];
+    for (let n = 0; n < 15 && await p3.$('dialog.tour[open]'); n++) {
+      const r = await p3.evaluate(() => { const c = document.querySelector('.tour-card').getBoundingClientRect(); const hl = document.querySelector('.tour-hole');
+        const lit = hl.classList.contains('is-none') || hl.getBoundingClientRect().height > 20;
+        return { t: document.querySelector('.tour-title').textContent, ok: c.top >= 0 && c.bottom <= innerHeight && lit, last: /Gotovo/.test(document.querySelector('.tour-btn.is-main').textContent) }; });
+      if (!r.ok) bad.push(r.t);
+      await p3.click('.tour-btn.is-main');
+      if (r.last) break;
+    }
+    await p3.waitForTimeout(200);
+    const closed = !(await p3.$('dialog.tour')); const seen = await p3.evaluate(() => localStorage.getItem('dc_tour'));
+    const tab = await p3.evaluate(() => document.querySelector('.dg-tab[aria-selected="true"]').dataset.to);
+    await p3.reload(); await p3.waitForTimeout(900);
+    const again = !!(await p3.$('dialog.tour'));
+    await p3.click('.dc-help'); await p3.waitForTimeout(150);
+    const help = !!(await p3.$('dialog.tour[open]'));
+    await p3.keyboard.press('Escape'); await p3.waitForTimeout(150);
+    const esc = !(await p3.$('dialog.tour'));
+    await c2.close();
+    if (bad.length) return 'korak izvan ekrana ili bez isticanja: ' + bad.join(', ');
+    return (closed && seen === '1' && tab === 'recipe' && !again && help && esc && !errs.length) || JSON.stringify({ closed, seen, tab, again, help, esc, errs });
   });
 
   await check('bez grešaka i bez zahtjeva prema vani', () => (errors.length || outside.length ? JSON.stringify({ errors, outside }) : true));

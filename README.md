@@ -14,6 +14,7 @@ Pizza, bread, focaccia and brioche rolls: say how much, tick the flours you have
 - Brašno iz posude koju imaš: lonac od lijevanog željeza (L) ili kalup (cm) za kruh, lim ili okrugli kalup i debljina za focacciju · The flour from the pan you have: a cast-iron pot (L) or a loaf tin (cm) for bread, a tray or a round tin and the thickness for focaccia
 - Kruh u loncu od lijevanog željeza, kalupu ili na limu; **Moji recepti** – postavke spremljene pod imenom · Bread in a cast-iron pot, a loaf tin or on a tray; My recipes – settings saved under a name
 - Podijeli recept: kopiraj, pošalji ili ispiši (vaganje i postupak) · Share the recipe: copy, send or print (weighing and method)
+- Kratki obilazak pri prvom otvaranju, ponovo na „?” u zaglavlju · A short tour the first time, again from the "?" in the header
 - Hrvatski i engleski; boje prate svijetlu ili tamnu temu uređaja · Croatian and English; the colours follow the device's light or dark setting
 
 **Privatnost · Privacy:** sve se računa u pregledniku; ništa se ne šalje nikamo, nema kolačića ni analitike. Postavke i timeri ostaju na uređaju (localStorage). CSP dopušta samo vlastite datoteke. · Everything runs in the browser; nothing is sent anywhere, no cookies, no analytics. Settings and timers stay on the device. The CSP allows only the app's own files.

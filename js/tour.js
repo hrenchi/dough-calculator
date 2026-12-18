@@ -1,0 +1,121 @@
+// =====================================================================
+// A short guided tour: it lights up one part of the app at a time with a
+// few words about it. It opens by itself the first time, and from the
+// "?" button in the header whenever wanted. Seen = dc_tour in this browser.
+// =====================================================================
+import { L, h, icon } from './base.js';
+
+const SEEN_KEY = 'dc_tour';
+const seen = () => { try { return localStorage.getItem(SEEN_KEY) === '1'; } catch { return true; } };
+const markSeen = () => { try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* no storage */ } };
+
+// tab: the part of the calculator to show first; at: what to light up (none = a card in the middle)
+const STEPS = () => [
+  { title: L('Dobro došao!', 'Welcome!'),
+    text: L('Ovaj kalkulator složi recept za tijesto: koliko čega izvagati, koliko kvasca za vrijeme koje imaš i kad što napraviti. Kratki obilazak – traje pola minute.',
+      'This calculator puts together a dough recipe: how much of everything to weigh, how much yeast for the time you have and when to do what. A short tour – half a minute.') },
+  { tab: 'recipe', at: '.dg-kinds', title: L('1. Vrsta tijesta', '1. The kind of dough'),
+    text: L('Pizza, kruh, focaccia ili brioš. Sve ispod se prilagodi odabranoj vrsti.', 'Pizza, bread, focaccia or brioche. Everything below adapts to the kind you pick.') },
+  { tab: 'recipe', at: '.dg-card:has(.dg-qty)', title: L('2. Koliko', '2. How much'),
+    text: L('Broj i težina loptica, količina brašna ili posuda koju imaš – lonac, kalup ili pleh – pa se brašno izračuna prema njoj.',
+      'The number and weight of balls, the amount of flour or the pan you have – a pot, a tin or a tray – and the flour is worked out from it.') },
+  { tab: 'recipe', at: '.dg-flourcard', title: L('3. Brašna', '3. Flours'),
+    text: L('Označi brašna koja imaš doma. Kalkulator predloži mješavinu, a „Kakvo tijesto želiš?” je prilagodi (prozračnije, hrskavije…). Tablica brašna objašnjava razlike.',
+      'Tick the flours you have at home. The calculator suggests a mix, and "What dough do you want?" tunes it (airier, crisper…). The flour table explains the differences.') },
+  { tab: 'recipe', at: '.dg-whencard', title: L('4. Kada', '4. When'),
+    text: L('Kreni sada ili reci kad tijesto treba biti gotovo. Prema tome se računa dizanje, hladnjak i količina kvasca.',
+      'Start now or say when the dough should be ready. The rise, the fridge and the amount of yeast are worked out from that.') },
+  { tab: 'recipe', at: '.dg-morecard', title: L('5. Za iskusnije', '5. For the experienced'),
+    text: L('Voda, sol, ulje i ostalo – sve je već dobro postavljeno, ali ovdje se može mijenjati ručno.',
+      'Water, salt, oil and the rest – all set well already, but it can be changed by hand here.') },
+  { at: '.dg-tabs', title: L('6. Recept, Vagaj, Peci', '6. Recipe, Weigh, Bake'),
+    text: L('Tri koraka na dnu ekrana: složi recept, izvagaj sastojke, pa peci po uputama.', 'Three steps at the bottom of the screen: make the recipe, weigh the ingredients, then bake by the steps.') },
+  { tab: 'weigh', at: '.dg-weighcard', title: L('7. Vagaj', '7. Weigh'),
+    text: L('Sve sastojke u gramima. Kvačicom označi što je već u posudi da se ne izgubiš.', 'Every ingredient in grams. Tick what is already in the bowl so you don’t lose track.') },
+  { tab: 'bake', at: '.dg-methodcard', title: L('8. Peci', '8. Bake'),
+    text: L('Postupak korak po korak s vremenima. Uz korake koji traju možeš pokrenuti timer.', 'The method step by step, with times. Steps that take a while can start a timer.') },
+  { at: '.dc-tmbtn', title: L('9. Timeri', '9. Timers'),
+    text: L('Pokrenuti timeri su ovdje i vide se stalno, i kad je aplikacija zatvorena.', 'Running timers are here and always in view, even after the app was closed.') },
+  { at: '.dc-help', title: L('To je to!', 'That’s it!'),
+    text: L('Obilazak ponovi kad god želiš na ovaj upitnik. Sretno s tijestom!', 'Take the tour again any time with this question mark. Happy baking!') },
+];
+
+let open = null;
+
+export function startTour() {
+  if (open) return;
+  const steps = STEPS().filter((s) => !s.at || document.querySelector(s.at));
+  const startTab = document.querySelector('.dg-tab[aria-selected="true"]')?.dataset.to;
+  let i = 0;
+  const hole = h('div', { class: 'tour-hole', 'aria-hidden': 'true' });
+  const title = h('h2', { class: 'tour-title', id: 'tour-title' });
+  const text = h('p', { class: 'tour-text' });
+  const dots = h('div', { class: 'tour-dots', 'aria-hidden': 'true' }, ...steps.map(() => h('i')));
+  const back = h('button', { type: 'button', class: 'tour-btn', onclick: () => go(i - 1) }, L('Natrag', 'Back'));
+  const next = h('button', { type: 'button', class: 'tour-btn is-main', onclick: () => (i < steps.length - 1 ? go(i + 1) : dlg.close()) });
+  const skip = h('button', { type: 'button', class: 'tour-skip', onclick: () => dlg.close() }, L('Preskoči', 'Skip'));
+  const card = h('div', { class: 'tour-card', role: 'document', tabindex: '-1', autofocus: true },
+    h('div', { class: 'tour-top' }, dots, skip), title, text, h('div', { class: 'tour-nav' }, back, next));
+  const dlg = h('dialog', { class: 'tour', 'aria-labelledby': 'tour-title' }, hole, card);
+
+  const target = () => (steps[i].at ? document.querySelector(steps[i].at) : null);
+  // light up the target and put the card next to it (below, above, or over the bottom when neither fits)
+  function place() {
+    const el = target();
+    const vw = innerWidth; const vh = innerHeight; const pad = 6; const gap = 12;
+    if (!el || !el.offsetParent && getComputedStyle(el).position !== 'fixed') {
+      hole.classList.add('is-none'); hole.removeAttribute('style'); card.className = 'tour-card is-middle'; card.style.top = ''; return;
+    }
+    hole.classList.remove('is-none');
+    const r = el.getBoundingClientRect();
+    const top = Math.max(r.top - pad, 4); const bottom = Math.min(r.bottom + pad, vh - 4);
+    Object.assign(hole.style, { left: `${Math.max(r.left - pad, 4)}px`, top: `${top}px`, width: `${Math.min(r.right + pad, vw - 4) - Math.max(r.left - pad, 4)}px`, height: `${Math.max(bottom - top, 0)}px` });
+    const ch = card.offsetHeight;
+    card.className = 'tour-card';
+    if (vh - bottom >= ch + gap * 2) card.style.top = `${bottom + gap}px`;
+    else if (top >= ch + gap * 2) card.style.top = `${top - gap - ch}px`;
+    else { card.style.top = ''; card.classList.add('is-bottom'); }
+  }
+  function go(n) {
+    i = Math.max(0, Math.min(steps.length - 1, n));
+    const s = steps[i];
+    if (s.tab) document.querySelector(`.dg-tab[data-to="${s.tab}"]`)?.click();
+    title.textContent = s.title; text.textContent = s.text;
+    back.hidden = i === 0;
+    next.textContent = i === 0 ? L('Kreni', 'Start') : i === steps.length - 1 ? L('Gotovo', 'Done') : L('Dalje', 'Next');
+    [...dots.children].forEach((d, k) => d.classList.toggle('is-on', k === i));
+    const el = target();
+    if (el && getComputedStyle(el).position !== 'fixed' && !el.closest('.dc-head, .dg-tabs')) {
+      // a tall card goes in from its top, under the header; a short one to the middle
+      const r = el.getBoundingClientRect(); const head = document.querySelector('.dc-head')?.getBoundingClientRect().bottom ?? 0;
+      const room = innerHeight - head - 200;
+      const y = r.height > room ? r.top + scrollY - head - 10 : r.top + scrollY - head - Math.max((room - r.height) / 2, 10);
+      scrollTo({ top: Math.max(y, 0), behavior: 'instant' });
+    }
+    place();
+  }
+  const onMove = () => requestAnimationFrame(place);
+  addEventListener('resize', onMove); addEventListener('scroll', onMove, { passive: true });
+  dlg.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') go(i + 1); else if (e.key === 'ArrowLeft') go(i - 1); });
+  dlg.addEventListener('close', () => {
+    removeEventListener('resize', onMove); removeEventListener('scroll', onMove);
+    markSeen(); dlg.remove(); open = null;
+    // back where it was
+    if (startTab) document.querySelector(`.dg-tab[data-to="${startTab}"]`)?.click();
+    scrollTo({ top: 0, behavior: 'instant' });
+  });
+  document.body.append(dlg);
+  open = dlg;
+  dlg.showModal();
+  go(0);
+}
+
+// the "?" in the header
+export function helpButton() {
+  return h('button', { class: 'dc-hbtn dc-help', type: 'button', 'aria-label': L('Kako radi? (obilazak)', 'How it works (tour)'), title: L('Kako radi?', 'How it works'), onclick: startTour }, icon('help'));
+}
+
+// the first time: once the page has settled
+export function tourFirstTime() {
+  if (!seen()) setTimeout(() => { if (!document.querySelector('dialog[open]')) startTour(); }, 500);
+}

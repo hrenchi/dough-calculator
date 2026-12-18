@@ -6,9 +6,10 @@
 import { L, LANG, h, icon, setLang, toast } from './base.js';
 import { doughPanel } from './dough.js';
 import { timersButton } from './timers.js';
+import { helpButton, tourFirstTime } from './tour.js';
 
 const BUGS_URL = 'https://github.com/hrenchi/dough-calculator/issues/new/choose';
-export const VERSION = '1.7.1';
+export const VERSION = '1.8.0';
 
 // ---- colours: the device's light or dark setting (the browser bar follows it)
 const meta = document.querySelector('meta[name="theme-color"]');
@@ -23,12 +24,14 @@ icon('globe'), LANG === 'hr' ? 'EN' : 'HR');
 
 document.title = L('Kalkulator tijesta', 'Dough calculator');
 document.body.append(
-  h('header', { class: 'dc-head' }, h('h1', {}, icon('bread'), L('Kalkulator tijesta', 'Dough calculator')), timersButton(), langBtn),
+  h('header', { class: 'dc-head' }, h('h1', {}, icon('bread'), L('Kalkulator tijesta', 'Dough calculator')), timersButton(), helpButton(), langBtn),
   h('main', { class: 'dc-main' }, doughPanel()),
   h('footer', { class: 'dc-foot' }, L(`Sve se računa na ovom uređaju i radi bez interneta · v${VERSION}`, `Everything is worked out on this device and works offline · v${VERSION}`),
     // a plain link to the bug form on GitHub: opened only when tapped, nothing is sent by the app
     h('a', { class: 'dc-bug', href: BUGS_URL, target: '_blank', rel: 'noopener noreferrer' }, L('Prijavi grešku', 'Report a bug'))),
 );
+
+tourFirstTime();
 
 // ---- offline: the files are kept by the service worker (not on file://)
 if ('serviceWorker' in navigator && location.protocol !== 'file:' && !new URLSearchParams(location.search).has('nosw')) {
