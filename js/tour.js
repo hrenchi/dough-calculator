@@ -14,6 +14,9 @@ const STEPS = () => [
   { title: L('Dobro došao!', 'Welcome!'),
     text: L('Ovaj kalkulator složi recept za tijesto: koliko čega izvagati, koliko kvasca za vrijeme koje imaš i kad što napraviti. Kratki obilazak – traje pola minute.',
       'This calculator puts together a dough recipe: how much of everything to weigh, how much yeast for the time you have and when to do what. A short tour – half a minute.') },
+  { at: '.dc-mode', title: L('Dva načina', 'Two ways'),
+    text: L('„Korak po korak” te vodi kroz nekoliko pitanja do recepta. „Napredno” je cijeli kalkulator – to ti sada pokazujemo. Oba mijenjaju isti recept.',
+      '"Step by step" takes you through a few questions to the recipe. "Advanced" is the whole calculator – shown now. Both change the same recipe.') },
   { tab: 'recipe', at: '.dg-kinds', title: L('1. Vrsta tijesta', '1. The kind of dough'),
     text: L('Pizza, kruh, focaccia ili brioš. Sve ispod se prilagodi odabranoj vrsti.', 'Pizza, bread, focaccia or brioche. Everything below adapts to the kind you pick.') },
   { tab: 'recipe', at: '.dg-card:has(.dg-qty)', title: L('2. Koliko', '2. How much'),
@@ -44,6 +47,7 @@ let open = null;
 
 export function startTour() {
   if (open) return;
+  document.dispatchEvent(new CustomEvent('dc-mode', { detail: 'advanced' })); // the tour shows the whole calculator
   const steps = STEPS().filter((s) => !s.at || document.querySelector(s.at));
   const startTab = document.querySelector('.dg-tab[aria-selected="true"]')?.dataset.to;
   let i = 0;

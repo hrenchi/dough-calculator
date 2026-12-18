@@ -1635,6 +1635,37 @@ export function doughPanel() {
     return { title, servings: kind === 'pizza' ? s.balls : '', time: dur(doughSteps(kind, s).reduce((a, q) => a + q[2], 0)), ingredients: ing, steps, notes, oven: ov, pan: fromPan(kind, s) ? panName(kind, s).replace(/^./, (c) => c.toUpperCase()) + (kind === 'bread' && s.pan !== 'tin' ? L(' s poklopcem', ' with a lid') : '') : kind === 'focaccia' ? L('Pleh 30 × 40 cm', 'A 30 × 40 cm tray') : kind === 'bread' ? { pot: L('Lonac od lijevanog željeza od 3 L s poklopcem', 'A 3 L cast-iron pot with a lid'), tin: L('Kalup za kruh, ~30 cm', 'A loaf tin, ~30 cm'), tray: L('Lim s papirom za pečenje', 'A tray with baking paper') }[s.pan in PANS ? s.pan : 'pot'] : '' };
   }
 
+  // ---- for the step-by-step guide (wizard.js): the very same settings, changed from outside
+  root.__api = {
+    kinds: () => Object.entries(KINDS).map(([k, v]) => ({ id: k, name: v.name(), ic: v.ic })),
+    get kind() { return kind; }, get s() { return s; }, get have() { return [...have]; }, get plan() { return { ...plan }; },
+    setKind(k) { if (!KINDS[k] || k === kind) return; kind = k; s = all[k]; build(true); save(); },
+    set(patch) { Object.assign(s, patch); build(); save(); },
+    setHave(list) {
+      const next = list.filter((id) => FL[id]);
+      if (!next.length) return;
+      have = next;
+      for (const k of Object.keys(all)) if (k !== kind && (!all[k].mixManual || all[k].blend.some((b) => !have.includes(b.id)))) all[k].blend = suggestBlend(k, have, all[k]);
+      if (s.mixManual) fitBlend(); else autoMix();
+      adj = null; build(); save();
+    },
+    // when: 'now', or ready on a day (0 today … 3) at a time; the fridge and the leaven with it
+    setPlan({ mode, day = 0, at = plan.at, fridge, leaven }) {
+      if (leaven) s.leaven = leaven;
+      if (fridge != null) s.fridge = fridge;
+      delete s.riseManual;
+      plan.mode = mode === 'now' ? 'now' : 'ready';
+      if (plan.mode === 'now') plan.start = Date.now(); else { plan.at = at || '19:00'; plan.ready = readyFrom(day, plan.at); }
+      clearTicks(); applyPlan(); build(); save();
+    },
+    numbers: () => doughNumbers(kind, s),
+    schedule: () => schedule(),
+    planNote: () => planNote,
+    clock: (ms) => clock(ms),
+    dayOf: (ms) => Math.max(0, Math.min(3, Math.floor((ms - dayStart(0)) / 86_400_000))),
+    show: (t) => setTab(t),
+  };
+
   build();
   keepAwake();
   return root;

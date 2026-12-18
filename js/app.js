@@ -3,13 +3,14 @@
 // the offline copy (sw.js). Nothing is sent anywhere – the numbers, the
 // flours you have and the timers stay in this browser (localStorage).
 // =====================================================================
-import { L, LANG, h, icon, setLang, toast } from './base.js';
+import { L, LANG, h, icon, readJson, setLang, toast } from './base.js';
 import { doughPanel } from './dough.js';
 import { timersButton } from './timers.js';
 import { helpButton, tourFirstTime } from './tour.js';
+import { wizardView } from './wizard.js';
 
 const BUGS_URL = 'https://github.com/hrenchi/dough-calculator/issues/new/choose';
-export const VERSION = '1.9.0';
+export const VERSION = '1.10.0';
 
 // ---- colours: the device's light or dark setting (the browser bar follows it)
 const meta = document.querySelector('meta[name="theme-color"]');
@@ -23,15 +24,35 @@ const langBtn = h('button', { class: 'dc-hbtn', type: 'button', lang: LANG === '
 icon('globe'), LANG === 'hr' ? 'EN' : 'HR');
 
 document.title = L('Kalkulator tijesta', 'Dough calculator');
+
+// ---- two ways in: step by step (a few questions, then the recipe) or the whole calculator ("Advanced").
+// Both change the same settings. Someone new starts step by step; whoever used it before, as they were.
+const MODE_KEY = 'dc_mode';
+const panel = doughPanel();
+let mode = (() => { try { const m = localStorage.getItem(MODE_KEY); if (m === 'wizard' || m === 'advanced') return m; } catch { /* no storage */ } return readJson('dc_dough') ? 'advanced' : 'wizard'; })();
+const wizard = wizardView(panel.__api, { onAdvanced: (tab) => { setMode('advanced', false); panel.__api.show(tab); } });
+const modeSeg = h('div', { class: 'pd-seg dc-mode', role: 'radiogroup', 'aria-label': L('Način', 'Mode') });
+function setMode(m, tour = true) {
+  mode = m === 'wizard' ? 'wizard' : 'advanced';
+  try { localStorage.setItem(MODE_KEY, mode); } catch { /* no storage */ }
+  wizard.hidden = mode !== 'wizard'; panel.hidden = mode === 'wizard';
+  document.body.classList.toggle('is-wizard', mode === 'wizard');
+  modeSeg.replaceChildren(...[['wizard', L('Korak po korak', 'Step by step')], ['advanced', L('Napredno', 'Advanced')]].map(([k, t]) => h('button', {
+    type: 'button', role: 'radio', 'data-mode': k, 'aria-checked': String(mode === k), onclick: () => { if (mode !== k) { setMode(k); scrollTo({ top: 0 }); } } }, t)));
+  if (mode === 'wizard') wizard.__show(); else if (tour) tourFirstTime();
+}
+// the tour shows the whole calculator
+document.addEventListener('dc-mode', (e) => setMode(e.detail));
+
 document.body.append(
   h('header', { class: 'dc-head' }, h('h1', {}, icon('bread'), L('Kalkulator tijesta', 'Dough calculator')), timersButton(), helpButton(), langBtn),
-  h('main', { class: 'dc-main' }, doughPanel()),
+  h('main', { class: 'dc-main' }, modeSeg, wizard, panel),
   h('footer', { class: 'dc-foot' }, L(`Sve se računa na ovom uređaju i radi bez interneta · v${VERSION}`, `Everything is worked out on this device and works offline · v${VERSION}`),
     // a plain link to the bug form on GitHub: opened only when tapped, nothing is sent by the app
     h('a', { class: 'dc-bug', href: BUGS_URL, target: '_blank', rel: 'noopener noreferrer' }, L('Prijavi grešku', 'Report a bug'))),
 );
 
-tourFirstTime();
+setMode(mode);
 
 // ---- offline: the files are kept by the service worker (not on file://)
 if ('serviceWorker' in navigator && location.protocol !== 'file:' && !new URLSearchParams(location.search).has('nosw')) {

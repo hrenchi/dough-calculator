@@ -94,9 +94,9 @@ async function check(name, fn) {
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   const base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
-  // the first-time tour would cover the page: the other checks start as if it was already seen
+  // the first-time tour would cover the page, and someone new starts step by step: the other checks start in the whole calculator, the tour seen
   const plainContext = browser.newContext.bind(browser);
-  browser.newContext = async (o) => { const c = await plainContext(o); await c.addInitScript(() => { try { if (!localStorage.getItem('dc_tour')) localStorage.setItem('dc_tour', '1'); } catch { /* none */ } }); return c; };
+  browser.newContext = async (o) => { const c = await plainContext(o); await c.addInitScript(() => { try { if (!localStorage.getItem('dc_tour')) localStorage.setItem('dc_tour', '1'); if (!localStorage.getItem('dc_mode')) localStorage.setItem('dc_mode', 'advanced'); } catch { /* none */ } }); return c; };
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'hr-HR' });
   const page = await ctx.newPage();
   const errors = []; const outside = [];
@@ -704,10 +704,10 @@ async function check(name, fn) {
     return (goalOpen && handOpen) || `cilj otvoren: ${goalOpen}, ručno otvoreno: ${handOpen}`;
   });
 
-  await check('obilazak: sam prvi put, svi koraci na ekranu, „?” ga ponovi, Esc zatvara', async () => {
+  await check('obilazak: sam prvi put u „Napredno”, svi koraci na ekranu, „?” ga ponovi, Esc zatvara', async () => {
     const c2 = await plainContext({ viewport: { width: 360, height: 700 } });
     const p3 = await c2.newPage(); const errs = []; p3.on('pageerror', (e) => errs.push(e.message));
-    await p3.addInitScript(() => { if (!sessionStorage.x) { localStorage.setItem('dc_lang', 'hr'); sessionStorage.x = 1; } });
+    await p3.addInitScript(() => { if (!sessionStorage.x) { localStorage.setItem('dc_lang', 'hr'); localStorage.setItem('dc_mode', 'advanced'); sessionStorage.x = 1; } });
     await p3.goto(base + '?nosw');
     try { await p3.waitForSelector('dialog.tour[open]', { timeout: 3000 }); } catch { await c2.close(); return 'obilazak se nije otvorio prvi put'; }
     const bad = [];
@@ -731,6 +731,38 @@ async function check(name, fn) {
     await c2.close();
     if (bad.length) return 'korak izvan ekrana ili bez isticanja: ' + bad.join(', ');
     return (closed && seen === '1' && tab === 'recipe' && !again && help && esc && !errs.length) || JSON.stringify({ closed, seen, tab, again, help, esc, errs });
+  });
+
+  await check('korak po korak: novi korisnik → vrsta, posuda, brašna, kada → recept; isti recept u „Napredno”', async () => {
+    const c2 = await plainContext({ viewport: { width: 360, height: 740 } });
+    const p3 = await c2.newPage(); const errs = []; p3.on('pageerror', (e) => errs.push(e.message));
+    await p3.addInitScript(() => { if (!sessionStorage.x) { localStorage.setItem('dc_lang', 'hr'); sessionStorage.x = 1; } });
+    await p3.goto(base + '?nosw'); await p3.waitForTimeout(700);
+    const first = await p3.evaluate(() => !document.querySelector('.wz').hidden && document.querySelector('.dg').hidden && !document.querySelector('dialog.tour'));
+    if (!first) { await c2.close(); return 'novi korisnik ne počinje korak po korak (ili se otvorio obilazak)'; }
+    await p3.click('.wz-kinds .wz-choice >> nth=1'); // bread → straight on to how much
+    const onAmount = await p3.textContent('.wz-title');
+    await p3.click('.wz-chips button:has-text("Kalup")'); await p3.click('.wz-chips button:has-text("25 cm")');
+    const flour = await p3.textContent('.wz-result');
+    await p3.click('.wz-next');
+    await p3.click('.wz-flours .dg-hchip:has-text("T-500")');
+    const mix = await p3.textContent('.wz-mix');
+    await p3.click('.wz-next');
+    await p3.click('.wz-whens .wz-choice >> nth=0');
+    await p3.click('.wz-next');
+    const r = await p3.evaluate(() => ({ title: document.querySelector('.wz-title').textContent, ing: [...document.querySelectorAll('.wz-ing li')].map((x) => x.textContent).join('|'), steps: document.querySelectorAll('.wz-steps li').length, wide: document.documentElement.scrollWidth > innerWidth }));
+    await p3.click('.wz-go'); await p3.waitForTimeout(700);
+    const adv = await p3.evaluate(() => ({ shown: !document.querySelector('.dg').hidden && document.querySelector('.wz').hidden, tab: document.querySelector('.dg-tab[aria-selected="true"]').dataset.to,
+      kind: document.querySelector('.dg-kind[aria-checked="true"]').textContent, tour: !!document.querySelector('dialog.tour'), d: JSON.parse(localStorage.getItem('dc_dough')), mode: localStorage.getItem('dc_mode') }));
+    await p3.reload(); await p3.waitForTimeout(400);
+    const kept = await p3.evaluate(() => document.querySelector('.wz').hidden);
+    await c2.close();
+    if (errs.length) return 'greške: ' + errs.join('; ');
+    if (onAmount !== 'Koliko?' || !/350 g/.test(flour)) return `koliko: ${onAmount} / ${flour}`;
+    if (!/T-500/.test(mix) && !/T-500/.test(r.ing)) return 'T-500 nije u mješavini ni receptu: ' + mix;
+    if (r.title !== 'Tvoj recept' || !/Voda/.test(r.ing) || !/kvasac/i.test(r.ing) || r.steps < 4 || r.wide) return 'recept: ' + JSON.stringify(r);
+    if (!adv.shown || adv.tab !== 'bake' || !/Kruh/.test(adv.kind) || adv.tour || adv.d.kind !== 'bread' || adv.d.bread.pan !== 'tin' || adv.d.bread.tinSize !== 25 || adv.d.mode !== 'now' || !adv.d.have.includes('t500') || adv.mode !== 'advanced') return 'napredno: ' + JSON.stringify({ ...adv, d: undefined, dk: adv.d.kind, pan: adv.d.bread.pan });
+    return kept || 'nakon ponovnog učitavanja nije ostalo „Napredno”';
   });
 
   await check('bez grešaka i bez zahtjeva prema vani', () => (errors.length || outside.length ? JSON.stringify({ errors, outside }) : true));
