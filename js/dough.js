@@ -1164,7 +1164,7 @@ export function doughPanel() {
       if (s.by !== 'flour') s.by = 'balls';
       const ball = gramsInput('ball', L('Težina loptice', 'Weight of a ball'), 100, 600,
         (v) => (v < 200 ? L('tanka, ~26 cm', 'thin, ~26 cm') : v < 270 ? L('klasična, ~30 cm', 'classic, ~30 cm') : v < 400 ? L('velika ili deblja, ~34 cm', 'big or thicker, ~34 cm') : L('za lim ili tavu', 'for a tray or a pan')));
-      const bySeg = h('div', { class: 'pd-seg dg-byseg', role: 'radiogroup', 'aria-label': L('Računam po', 'Work it out from') }, ...[['balls', L('Broju pizza', 'The pizzas')], ['flour', L('Brašnu koje imam', 'The flour I have')]].map(([k, t]) => h('button', {
+      const bySeg = h('div', { class: 'pd-seg dg-byseg', role: 'radiogroup', 'aria-label': L('Količinu računaj', 'Work out the amount') }, ...[['balls', L('Prema broju pizza', 'From the pizzas')], ['flour', L('Prema brašnu koje imam', 'From the flour I have')]].map(([k, t]) => h('button', {
         type: 'button', role: 'radio', 'data-by': k, 'aria-checked': String(s.by === k),
         onclick: () => { if (s.by === k) return; if (k === 'flour') s.flour = Math.round(doughNumbers(kind, s).flour / 10) * 10; s.by = k; build(); save(); },
       }, t)));
@@ -1179,16 +1179,16 @@ export function doughPanel() {
           : (v) => (v <= 350 ? L('okrugli kalup Ø 26 cm', 'round tin Ø 26 cm') : v <= 600 ? L('lim 30 × 40 cm', 'tray 30 × 40 cm') : L('veliki lim ili dva', 'a big tray or two')), null, 'g');
       sliders.push(fl);
       // bread: what it bakes in – the size, the steps and the oven follow
-      const panSeg = kind === 'bread' ? h('div', { class: 'dg-step dg-panrow' }, h('span', {}, L('Pečem u', 'Baking in')),
-        h('div', { class: 'pd-seg dg-pan', role: 'radiogroup', 'aria-label': L('Pečem u', 'Baking in') }, ...Object.entries(PANS).map(([k, p]) => h('button', {
+      const panSeg = kind === 'bread' ? h('div', { class: 'dg-step dg-panrow' }, h('span', {}, L('Pečeš u', 'Baking in')),
+        h('div', { class: 'pd-seg dg-pan', role: 'radiogroup', 'aria-label': L('Pečeš u', 'Baking in') }, ...Object.entries(PANS).map(([k, p]) => h('button', {
           type: 'button', role: 'radio', 'data-pan': k, 'aria-checked': String((s.pan in PANS ? s.pan : 'pot') === k),
           onclick: () => { if (s.pan === k) return; s.pan = k; build(); save(); },
         }, p.name())))) : null;
       // the flour from the pan you have, or typed in (a bread on a tray has no size to go by)
       const canPan = kind === 'focaccia' || (s.pan in PANS ? s.pan : 'pot') !== 'tray';
-      const bySeg = canPan ? h('div', { class: 'dg-step dg-byrow' }, h('span', {}, L('Računam po', 'Work it out from')), h('div', { class: 'pd-seg dg-byseg', role: 'radiogroup', 'aria-label': L('Računam po', 'Work it out from') }, ...[
-        ['pan', kind === 'focaccia' ? L('Veličini lima', 'The tray size') : s.pan === 'tin' ? L('Veličini kalupa', 'The tin size') : L('Veličini lonca', 'The pot size')],
-        ['flour', L('Brašnu', 'The flour')]].map(([k, t]) => h('button', {
+      const bySeg = canPan ? h('div', { class: 'dg-step dg-byrow' }, h('span', {}, L('Količinu računaj', 'Work out the amount')), h('div', { class: 'pd-seg dg-byseg', role: 'radiogroup', 'aria-label': L('Količinu računaj', 'Work out the amount') }, ...[
+        ['pan', kind === 'focaccia' ? L('Prema plehu', 'From the tray') : s.pan === 'tin' ? L('Prema kalupu', 'From the tin') : L('Prema loncu', 'From the pot')],
+        ['flour', L('Prema brašnu', 'From the flour')]].map(([k, t]) => h('button', {
         type: 'button', role: 'radio', 'data-by': k, 'aria-checked': String((s.by === 'pan') === (k === 'pan')),
         onclick: () => { if ((s.by === 'pan') === (k === 'pan')) return; if (k === 'flour') s.flour = Math.max(200, Math.min(3000, Math.round(doughNumbers(kind, s).flour / 10) * 10)); s.by = k; build(); save(); },
       }, t)))) : null;
@@ -1646,14 +1646,40 @@ export function doughPanel() {
       if (!next.length) return;
       have = next;
       for (const k of Object.keys(all)) if (k !== kind && (!all[k].mixManual || all[k].blend.some((b) => !have.includes(b.id)))) all[k].blend = suggestBlend(k, have, all[k]);
-      if (s.mixManual) fitBlend(); else autoMix();
-      adj = null; build(); save();
+      const goal = (GOALS[kind] ?? []).find((g) => g.id === s.goal);
+      if (goal) this.setGoal(goal.id); else { if (s.mixManual) fitBlend(); else autoMix(); adj = null; build(); save(); }
+    },
+    goals: () => GOALS[kind] ?? [],
+    // what the dough should be like: its flours, water and the rest (none: the kind's own, the mix chosen for it)
+    setGoal(id) {
+      const goal = (GOALS[kind] ?? []).find((g) => g.id === id);
+      const d = KINDS[kind].d;
+      for (const g of GOALS[kind] ?? []) for (const k of Object.keys(g.set ?? {})) if (k in d) s[k] = d[k]; // what another goal had set goes back
+      delete s.riseManual;
+      if (!goal) { delete s.goal; delete s.mixManual; s.hyd = d.hyd; s.fridge = d.cold; adj = null; autoMix(); adj = null; applyPlan(); build(); save(); return; }
+      Object.assign(s, goal.set ?? {});
+      if (goal.set && 'cold' in goal.set) s.fridge = goal.set.cold;
+      if (goal.set && 'coldH' in goal.set) s.riseManual = true; // e.g. two days in the fridge: the plan keeps it
+      s.goal = goal.id; s.mixManual = true;
+      s.blend = suggestBlend(kind, have, s, goal).map((b) => ({ ...b }));
+      s.hyd = goalHyd(kind, goal, s.blend);
+      adj = null; adjNote = ''; applyPlan(); build(); save();
+    },
+    // with these flours too, would the goal's mix be clearly better? (one flour more: one thing to buy)
+    betterWith() {
+      const goal = (GOALS[kind] ?? []).find((g) => g.id === s.goal) ?? null;
+      const sc = (bl) => blendScore(kind, s, bl, goal);
+      const now = suggestBlend(kind, have, s, goal); let best = now;
+      for (const f of FLOURS) { if (have.includes(f.id)) continue; const bl = suggestBlend(kind, [...have, f.id], s, goal); if (sc(bl) < sc(best) - 1e-9) best = bl; }
+      const add = best.filter((b) => !have.includes(b.id)).map((b) => b.id);
+      return add.length && sc(now) - sc(best) > 1.5 ? add : [];
     },
     // when: 'now', or ready on a day (0 today … 3) at a time; the fridge and the leaven with it
     setPlan({ mode, day = 0, at = plan.at, fridge, leaven }) {
       if (leaven) s.leaven = leaven;
-      if (fridge != null) s.fridge = fridge;
-      delete s.riseManual;
+      const goal = (GOALS[kind] ?? []).find((g) => g.id === s.goal);
+      // a goal with its own cold rise (two days in the fridge) keeps it; otherwise the rise comes from the plan
+      if (goal?.set?.coldH) { s.fridge = true; s.cold = true; s.coldH = goal.set.coldH; s.riseManual = true; } else { if (fridge != null) s.fridge = fridge; delete s.riseManual; }
       plan.mode = mode === 'now' ? 'now' : 'ready';
       if (plan.mode === 'now') plan.start = Date.now(); else { plan.at = at || '19:00'; plan.ready = readyFrom(day, plan.at); }
       clearTicks(); applyPlan(); build(); save();

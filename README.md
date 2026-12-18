@@ -4,7 +4,7 @@ Pizza, kruh, focaccia i brioš peciva: reci koliko, označi brašna koja imaš i
 
 Pizza, bread, focaccia and brioche rolls: say how much, tick the flours you have and when you want to eat – the mix, the water, the rise and the yeast are worked out, and the steps are laid out with their times and a timer on each wait.
 
-- **Korak po korak** (za početnike): vrsta tijesta → koliko ili posuda → brašna koja imaš → kada → recept; **Napredno** je cijeli kalkulator – oba mijenjaju isti recept · Step by step (for beginners): kind → how much or the pan → your flours → when → the recipe; Advanced is the whole calculator – both change the same recipe
+- **Korak po korak** (za početnike): vrsta tijesta → kakvo tijesto želiš → koliko ili posuda → brašna koja imaš → kada → recept; **Napredno** je cijeli kalkulator – oba mijenjaju isti recept · Step by step (for beginners): kind → what it should be like → how much or the pan → your flours → when → the recipe; Advanced is the whole calculator – both change the same recipe
 - Tri kartice: **Recept** (koliko, brašna, kada), **Vaganje** (količine), **Pečenje** (koraci s vremenom, timerom i kvačicama) · Three tabs: Recipe (how much, flours, when), Weigh (the amounts), Bake (the steps with times, timers and ticks)
 - „Gotovo u…” s hladnjakom ili bez – dizanje se izračuna samo · "Ready at…", with the fridge or without – the rise is worked out for you
 - Označena brašna biraju mješavinu (18 vrsta, s vodičem kroz brašna); promijeni je prema cilju („Kakvo tijesto želiš?”) ili ručno („Udjeli ručno”) · The flours you tick pick the mix (18 kinds, with a flour guide); change it by goal ("What should it be like?") or by hand ("Shares by hand")
