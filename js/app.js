@@ -10,7 +10,7 @@ import { helpButton, tourFirstTime } from './tour.js';
 import { wizardView } from './wizard.js';
 
 const BUGS_URL = 'https://github.com/hrenchi/dough-calculator/issues/new/choose';
-export const VERSION = '1.11.1';
+export const VERSION = '1.12.0';
 
 // ---- colours: the device's light or dark setting (the browser bar follows it)
 const meta = document.querySelector('meta[name="theme-color"]');
@@ -39,9 +39,10 @@ function setMode(m, tour = true) {
   document.body.classList.toggle('is-wizard', mode === 'wizard');
   modeSeg.replaceChildren(...[['wizard', L('Korak po korak', 'Step by step')], ['advanced', L('Napredno', 'Advanced')]].map(([k, t]) => h('button', {
     type: 'button', role: 'radio', 'data-mode': k, 'aria-checked': String(mode === k), onclick: () => { if (mode !== k) { setMode(k); scrollTo({ top: 0 }); } } }, t)));
-  if (mode === 'wizard') wizard.__show(); else if (tour) tourFirstTime();
+  if (mode === 'wizard') wizard.__show();
+  if (tour) tourFirstTime(mode); // each way's own tour, once
 }
-// the tour shows the whole calculator
+// the tour of "Advanced" opens the whole calculator
 document.addEventListener('dc-mode', (e) => setMode(e.detail));
 
 document.body.append(

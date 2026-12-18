@@ -3,7 +3,7 @@
 // still refreshes it for next time),
 // and the saved copy when there's no network. Only this app's own files – the app makes
 // no other requests.
-const CACHE = 'dough-v1.11.1';
+const CACHE = 'dough-v1.12.0';
 const FILES = ['./', './index.html', './styles.css', './manifest.webmanifest', './js/app.js', './js/base.js', './js/dough.js', './js/timers.js', './js/tour.js', './js/wizard.js',
   './icons/icon.svg', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png'];
 

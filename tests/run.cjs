@@ -96,7 +96,7 @@ async function check(name, fn) {
   const browser = await chromium.launch();
   // the first-time tour would cover the page, and someone new starts step by step: the other checks start in the whole calculator, the tour seen
   const plainContext = browser.newContext.bind(browser);
-  browser.newContext = async (o) => { const c = await plainContext(o); await c.addInitScript(() => { try { if (!localStorage.getItem('dc_tour')) localStorage.setItem('dc_tour', '1'); if (!localStorage.getItem('dc_mode')) localStorage.setItem('dc_mode', 'advanced'); } catch { /* none */ } }); return c; };
+  browser.newContext = async (o) => { const c = await plainContext(o); await c.addInitScript(() => { try { if (!localStorage.getItem('dc_tour')) localStorage.setItem('dc_tour', '1'); if (!localStorage.getItem('dc_tour_wz')) localStorage.setItem('dc_tour_wz', '1'); if (!localStorage.getItem('dc_mode')) localStorage.setItem('dc_mode', 'advanced'); } catch { /* none */ } }); return c; };
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'hr-HR' });
   const page = await ctx.newPage();
   const errors = []; const outside = [];
@@ -740,13 +740,28 @@ async function check(name, fn) {
     return (closed && seen === '1' && tab === 'recipe' && !again && help && esc && !errs.length) || JSON.stringify({ closed, seen, tab, again, help, esc, errs });
   });
 
-  await check('korak po korak: novi korisnik → vrsta, kakvo tijesto, posuda, brašna, kada → recept; isti recept u „Napredno”', async () => {
+  await check('korak po korak: novi korisnik → svoj obilazak, vrsta, kakvo tijesto, posuda, brašna, kada → recept; isti recept u „Napredno”', async () => {
     const c2 = await plainContext({ viewport: { width: 360, height: 740 } });
     const p3 = await c2.newPage(); const errs = []; p3.on('pageerror', (e) => errs.push(e.message));
     await p3.addInitScript(() => { if (!sessionStorage.x) { localStorage.setItem('dc_lang', 'hr'); sessionStorage.x = 1; } });
     await p3.goto(base + '?nosw'); await p3.waitForTimeout(700);
-    const first = await p3.evaluate(() => !document.querySelector('.wz').hidden && document.querySelector('.dg').hidden && !document.querySelector('dialog.tour'));
-    if (!first) { await c2.close(); return 'novi korisnik ne počinje korak po korak (ili se otvorio obilazak)'; }
+    const first = await p3.evaluate(() => !document.querySelector('.wz').hidden && document.querySelector('.dg').hidden);
+    if (!first) { await c2.close(); return 'novi korisnik ne počinje korak po korak'; }
+    // its own tour opens once, stays in "Step by step", every step on the screen
+    try { await p3.waitForSelector('dialog.tour[open]', { timeout: 3000 }); } catch { await c2.close(); return 'obilazak čarobnjaka se nije otvorio'; }
+    const tourBad = [];
+    for (let n = 0; n < 12 && await p3.$('dialog.tour[open]'); n++) {
+      const t = await p3.evaluate(() => { const c = document.querySelector('.tour-card').getBoundingClientRect(); return { t: document.querySelector('.tour-title').textContent, ok: c.top >= 0 && c.bottom <= innerHeight && document.querySelector('.dg').hidden, last: /Gotovo/.test(document.querySelector('.tour-btn.is-main').textContent) }; });
+      if (!t.ok) tourBad.push(t.t);
+      await p3.click('.tour-btn.is-main'); if (t.last) break;
+    }
+    await p3.waitForTimeout(200);
+    const tourDone = await p3.evaluate(() => !document.querySelector('dialog.tour') && localStorage.getItem('dc_tour_wz') === '1' && !localStorage.getItem('dc_tour') && document.querySelector('.dg').hidden);
+    if (tourBad.length || !tourDone) { await c2.close(); return 'obilazak čarobnjaka: ' + JSON.stringify({ tourBad, tourDone }); }
+    await p3.click('.dc-help'); await p3.waitForTimeout(200);
+    const helpWz = await p3.evaluate(() => !!document.querySelector('dialog.tour[open]') && document.querySelector('.dg').hidden && /Dobro/.test(document.querySelector('.tour-title').textContent));
+    await p3.keyboard.press('Escape'); await p3.waitForTimeout(200);
+    if (!helpWz) { await c2.close(); return '„?” u čarobnjaku ne pokazuje obilazak čarobnjaka'; }
     await p3.click('.wz-kinds .wz-choice >> nth=1'); // bread → straight on to what it should be like
     const onGoal = await p3.textContent('.wz-title');
     await p3.click('.wz-whens .wz-choice:has-text("Klasičan domaći")'); // → straight on to how much
