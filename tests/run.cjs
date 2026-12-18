@@ -646,6 +646,39 @@ async function check(name, fn) {
     return seen.every((t) => t === 'recipe') || 'otvoreno: ' + seen.join(', ');
   });
 
+  await check('brojevi za 1.500 nasumičnih postavki: zbroj = ukupno, ništa negativno, plan stane u vrijeme', () => page.evaluate(async () => {
+    const dg = await import('./js/dough.js');
+    let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const pick = (a) => a[Math.floor(rnd() * a.length)]; const between = (lo, hi, st = 1) => lo + Math.round((rnd() * (hi - lo)) / st) * st;
+    const ids = dg.FLOURS.map((f) => f.id);
+    for (let i = 0; i < 1500; i++) {
+      const kind = pick(['pizza', 'bread', 'focaccia', 'brioche']); const rich = kind === 'brioche';
+      const a = pick(ids); const b = pick(ids); const blend = a === b ? [{ id: a, pct: 100 }] : [{ id: a, pct: 60 }, { id: b, pct: 40 }];
+      const s = { by: kind === 'pizza' ? pick(['balls', 'flour']) : rich ? 'balls' : pick(['pan', 'flour']), balls: between(1, 30), ball: between(30, 600, 10), flour: between(150, 3000, 10),
+        hyd: rich ? between(15, 70) : between(50, 90), salt: between(1, 3.5, 0.1), oil: between(0, 8, 0.5), honey: between(0, 20, 0.5), seeds: rich ? 0 : between(0, 25),
+        eggs: rich ? between(0, 60) : 0, butter: rich ? between(0, 60) : 0, blend, temp: between(16, 30), room: between(1, 24, 0.5), cold: rnd() < 0.5, coldH: between(8, 72),
+        leaven: pick(['yeast', 'sour']), pan: pick(['pot', 'tin', 'tray']), potSize: pick([2, 3, 4, 5, 6]), tinSize: pick([20, 25, 30, 35]), fpan: pick(dg.FOC_PANS.map((x) => x.id)), thick: pick(['thin', 'classic', 'thick']), fw: between(5, 70), fl: between(5, 90) };
+      const n = dg.doughNumbers(kind, s);
+      const parts = [...n.flours.map((f) => f.g), n.water, n.starter, n.salt, n.oil, n.honey, n.seeds, n.eggs, n.butter, n.dry];
+      if (parts.some((v) => !Number.isFinite(v) || v < 0)) return `${kind}: ${JSON.stringify(parts)} – ${JSON.stringify(s).slice(0, 200)}`;
+      const sum = parts.reduce((x, v) => x + v, 0) + n.seeds; // the seeds' soak water is in the dough too
+      if (Math.abs(sum - n.total) > 0.01) return `${kind}: ${sum} ≠ ${n.total} – ${JSON.stringify(s).slice(0, 200)}`;
+      const mins = between(30, 5000); const pr = dg.planRise(kind, s, mins, s.cold);
+      if (!pr.note && dg.doughSteps(kind, { ...s, ...pr }).reduce((x, q) => x + q[2], 0) > mins + 1) return `${kind}: plan longer than ${mins} min`;
+    }
+    return true;
+  }));
+
+  await check('velika focaccia „po brašnu”: klizač pokazuje isto što i iznos', async () => {
+    await page.click('.dg-tab[data-to="recipe"]'); await page.click('.dg-kinds button >> nth=2'); await page.waitForTimeout(150);
+    await page.click('.dg-byseg [data-by="pan"]').catch(() => {}); await page.selectOption('.dg-focpan', 'custom');
+    await page.fill('.dg-dim >> nth=0', '60'); await page.press('.dg-dim >> nth=0', 'Tab'); await page.fill('.dg-dim >> nth=1', '80'); await page.press('.dg-dim >> nth=1', 'Tab');
+    await page.click('[data-thick="thick"]'); await page.click('.dg-byseg [data-by="flour"]'); await page.waitForTimeout(200);
+    const r = await page.evaluate(() => { const x = document.querySelector('.dg-qty .dg-range'); return { v: Number(x.value), max: Number(x.max) }; });
+    await page.click('.dg-byseg [data-by="pan"]'); await page.selectOption('.dg-focpan', 'r3040'); await page.click('[data-thick="classic"]'); await page.click('.dg-kinds button >> nth=0');
+    return (r.v === 2500 && r.max >= 2500) || `klizač ${r.v} (do ${r.max}), a iznos 2500`;
+  });
+
   await check('bez grešaka i bez zahtjeva prema vani', () => (errors.length || outside.length ? JSON.stringify({ errors, outside }) : true));
 
   await browser.close(); server.close();

@@ -1119,7 +1119,7 @@ export function doughPanel() {
       qtyBox.replaceChildren(bySeg, howMany, ball);
     } else {
       if (s.by !== 'pan') s.by = 'flour';
-      const fl = slider('flour', L('Brašno', 'Flour'), 200, 1500, 10, (v) => `${gr(v)} g`,
+      const fl = slider('flour', L('Brašno', 'Flour'), 200, 3000, 10, (v) => `${gr(v)} g`,
         kind === 'bread' ? (v) => panOf(s).hint(v)
           : (v) => (v <= 350 ? L('okrugli kalup Ø 26 cm', 'round tin Ø 26 cm') : v <= 600 ? L('lim 30 × 40 cm', 'tray 30 × 40 cm') : L('veliki lim ili dva', 'a big tray or two')), null, 'g');
       sliders.push(fl);
@@ -1135,7 +1135,7 @@ export function doughPanel() {
         ['pan', kind === 'focaccia' ? L('Veličini lima', 'The tray size') : s.pan === 'tin' ? L('Veličini kalupa', 'The tin size') : L('Veličini lonca', 'The pot size')],
         ['flour', L('Brašnu', 'The flour')]].map(([k, t]) => h('button', {
         type: 'button', role: 'radio', 'data-by': k, 'aria-checked': String((s.by === 'pan') === (k === 'pan')),
-        onclick: () => { if ((s.by === 'pan') === (k === 'pan')) return; if (k === 'flour') s.flour = Math.round(doughNumbers(kind, s).flour / 10) * 10; s.by = k; build(); save(); },
+        onclick: () => { if ((s.by === 'pan') === (k === 'pan')) return; if (k === 'flour') s.flour = Math.max(200, Math.min(3000, Math.round(doughNumbers(kind, s).flour / 10) * 10)); s.by = k; build(); save(); },
       }, t)))) : null;
       const pick = (label, cls, opts, cur, set) => {
         const sel = h('select', { class: `ed-input dg-pansel ${cls}`, 'aria-label': label }, ...opts.map(([v, t]) => h('option', { value: v, selected: String(v) === String(cur) }, t)));
