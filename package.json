@@ -1,6 +1,6 @@
 {
   "name": "dough-calculator",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "private": true,
   "description": "Dough calculator – a static web app, no build step. Only the tests use npm.",
   "scripts": {

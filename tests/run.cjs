@@ -368,13 +368,10 @@ async function check(name, fn) {
     return (/250 °C/.test(back) && /8–10 minuta/.test(back)) || 'natrag na 250 °C';
   });
 
-  await check('sada: korak na redu, „Gotovo” ga kvači; kvačice pripadaju jednom pečenju', async () => {
-    const first = await page.textContent('.dg-nowtext');
-    if (!/Odvaži/.test(first)) return 'prvi korak: ' + first;
-    await page.click('.dg-nowdone'); await page.waitForTimeout(150);
-    const second = await page.textContent('.dg-nowtext');
-    const ticked = await page.getAttribute('.dg-mline >> nth=0', 'aria-checked');
-    if (second === first || ticked !== 'true') return `nakon „Gotovo”: ${second} / ${ticked}`;
+  await check('kvačice pripadaju jednom pečenju; bez kartice „Sada”', async () => {
+    if (await page.$('.dg-nowcard')) return 'kartica „Sada” je još tu';
+    await page.click('.dg-mline >> nth=0'); await page.waitForTimeout(150);
+    if ((await page.getAttribute('.dg-mline >> nth=0', 'aria-checked')) !== 'true') return 'kvačica se ne stavlja';
     await page.reload(); await page.waitForSelector('.dg-hero');
     if ((await page.getAttribute('.dg-mline >> nth=0', 'aria-checked')) !== 'true') return 'kvačica se ne pamti';
     await page.click('.dg-tab[data-to="recipe"]'); await page.selectOption('.dg-day', '3'); await page.waitForTimeout(150);

@@ -1148,7 +1148,6 @@ export function doughPanel() {
         h('button', { type: 'button', class: 'if-btn is-primary dg-sharebtn', onclick: openShare }, icon('share'), h('span', {}, L('Podijeli recept', 'Share the recipe')))),
       nextBtn('weigh', 'bake', L('Dalje: pečenje', 'Next: bake')),
       // ---- bake: the oven, then the steps with their times, timers and lines to tick off
-      h('section', { class: 'dg-card dg-nowcard', 'data-tab': 'bake' }, h('h4', {}, L('Sada', 'Now')), nowBox),
       h('section', { class: 'dg-card dg-ovencard', 'data-tab': 'bake' }, h('h4', {}, L('Pećnica', 'Oven')), ovenBox),
       h('section', { class: 'dg-card dg-methodcard', 'data-tab': 'bake' }, h('div', { class: 'dg-flowhead' }, h('h4', {}, L('Postupak', 'Method')), progress, resetBtn), method),
       h('section', { class: 'dg-card dg-diarycard', 'data-tab': 'bake' }, h('h4', {}, L('Dnevnik pečenja', 'Bake diary')), diaryBox));
@@ -1217,7 +1216,6 @@ export function doughPanel() {
   // ---- the method to follow, step by step: what to weigh, then each step with its time, a timer and
   // lines to tick off as they are done, then when it is ready
   const method = h('div', { class: 'dg-method' });
-  const nowBox = h('div', { class: 'dg-nowbox', 'aria-live': 'polite' });
   // the screen stays on while the Bake tab is open (where the browser allows it)
   const awakeNote = 'wakeLock' in navigator ? h('small', { class: 'dg-hint dg-awake' }, L('Zaslon ostaje upaljen dok je otvorena ova kartica.', 'The screen stays on while this tab is open.')) : '';
   let wake = null;
@@ -1269,18 +1267,6 @@ export function doughPanel() {
     // each line with its own key (getting ready: by what it is, so a tick stays on its line when feeding the starter comes or goes)
     const secs = [['weigh', L('Priprema', 'Getting ready'), 0, false, [['feed', FEED_TEXT(n)], ['weigh:0', weighLine(n)], ['soak', SOAK_TEXT(n)]].filter(([, t]) => t)],
       ...sc.steps.map(([id, name, min, wait]) => [id, name, min, wait, stepLines(id, n).map((t, j) => [`${id}:${j}`, t])])];
-    // now: the first line not yet ticked, big, with the one after it
-    const todo = secs.flatMap(([id, name, min, wait, lines]) => lines.map(([key, t]) => ({ key, id, name, min, wait, t, first: key === lines[0][0] }))).filter((x) => !done.has(x.key));
-    const cur = todo[0]; const next = todo[1];
-    nowBox.replaceChildren(...(cur ? [
-      h('small', { class: 'dg-nowstep' }, cur.name, cur.id in sc.at ? ` · ${clock(sc.at[cur.id])}` : ''),
-      h('p', { class: 'dg-nowtext' }, cur.t),
-      h('div', { class: 'dg-nowacts' },
-        h('button', { type: 'button', class: 'if-btn is-primary dg-nowdone', onclick: () => tick(cur.key) }, icon('check'), L('Gotovo', 'Done')),
-        cur.wait && cur.first ? timerBtn(cur.name, cur.min) : null),
-      next ? h('small', { class: 'dg-nownext' }, L('Zatim: ', 'Then: '), next.t) : null,
-    ] : [h('p', { class: 'dg-nowtext' }, L('Sve je gotovo – dobar tek!', 'All done – enjoy!'))]),
-    awakeNote);
     let total = 0; let ticked = 0;
     method.replaceChildren(...secs.map(([id, name, min, wait, lines], i) => {
       const items = lines.map(([key, t]) => {
@@ -1297,7 +1283,7 @@ export function doughPanel() {
           wait ? timerBtn(name, min) : null),
         ...items);
     }));
-    method.append(h('section', { class: 'dg-msec dg-mend' },
+    method.append(awakeNote, h('section', { class: 'dg-msec dg-mend' },
       h('div', { class: 'dg-mhead' }, h('span', { class: 'dg-mnum', 'aria-hidden': 'true' }, '✓'),
         h('span', { class: 'dg-mname' }, h('strong', {}, kind === 'pizza' ? L('Dobar tek!', 'Enjoy!') : L('Gotovo', 'Done')),
           h('small', {}, `${clock(sc.end)} · ${L(`ukupno ${dur(sc.total)}`, `${dur(sc.total)} in all`)}`)))));

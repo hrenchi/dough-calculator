@@ -686,14 +686,6 @@ dialog.sheet { border-radius: var(--r-panel); border: 1px solid var(--line); }
 .dg-lastbake { margin: 0; padding: 8px 10px; border-radius: var(--r-row); background: var(--panel); border: 1px dashed var(--line); font-style: italic; }
 .dg-lastbake[hidden] { display: none; }
 
-/* ---- Bake: now – the step to do, big */
-.dg-nowbox { display: flex; flex-direction: column; gap: 10px; }
-.dg-nowstep { color: var(--muted); font-family: var(--serif); font-size: 15px; }
-.dg-nowtext { margin: 0; font-size: 21px; line-height: 1.4; }
-.dg-nowacts { display: flex; align-items: center; gap: 10px; }
-.dg-nowdone { min-height: 52px; padding: 0 26px; font-size: 17px; }
-.dg-nowdone .icon { width: 20px; height: 20px; }
-.dg-nownext { color: var(--muted); font-size: 14px; line-height: 1.4; }
 .dg-awake { font-style: italic; }
 
 /* ---- Bake: the oven */
@@ -712,4 +704,4 @@ dialog.sheet { border-radius: var(--r-panel); border: 1px solid var(--line); }
 .dg-dinfo strong { font: 400 17px/1.2 var(--display); }
 .dg-dinfo small { color: var(--gold); font-size: 13px; }
 .dg-dtext { color: var(--muted); font-size: 13.5px; font-style: italic; overflow-wrap: anywhere; }
-@media print { .dg-nowcard, .dg-ovencard, .dg-diarycard { display: none !important; } }
+@media print { .dg-ovencard, .dg-diarycard, .dg-awake { display: none !important; } }
