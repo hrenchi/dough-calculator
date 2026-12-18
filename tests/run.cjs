@@ -580,6 +580,19 @@ async function check(name, fn) {
     return !bad.length || bad.slice(0, 5).join(' | ');
   });
 
+  await check('udio brašna: upisuje se jedan, pomiče drugi – bez greške', async () => {
+    await page.click('.dg-tab[data-to="recipe"]'); await page.click('.dg-kinds button >> nth=1'); await page.waitForTimeout(150);
+    await page.click('.dg-mixbtn'); await page.waitForTimeout(100);
+    const before = errors.length;
+    await page.click('.dg-mixbox .dg-fl >> nth=0 >> .dg-val'); await page.waitForTimeout(100); // the first share opens as a field
+    await page.evaluate(() => { const r = document.querySelectorAll('.dg-mixbox input[type=range]')[1]; r.value = 70; r.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.waitForTimeout(150);
+    const moved = await page.textContent('.dg-mixbox .dg-fl >> nth=1 >> .dg-val');
+    await page.keyboard.press('Escape'); await page.click('.dg-mixline .dg-link').catch(() => {}); await page.click('.dg-mixbtn'); await page.click('.dg-kinds button >> nth=0');
+    if (errors.length > before) return 'greška: ' + errors.slice(before).join(' | ');
+    return /70 %/.test(moved) || 'pomaknuti udio pokazuje ' + moved; // the field being typed in keeps what is typed
+  });
+
   await check('bez grešaka i bez zahtjeva prema vani', () => (errors.length || outside.length ? JSON.stringify({ errors, outside }) : true));
 
   await browser.close(); server.close();

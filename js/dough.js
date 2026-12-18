@@ -921,7 +921,13 @@ export function doughPanel() {
           s.mixManual = true;
           moveShare(b.id, Math.max(5, Math.min(95, Number(input.value))));
           // the rows show the new shares without being built again (the slider keeps the finger)
-          for (const row of flourBox.children) { const x = s.blend.find((q) => q.id === row.dataset.id); if (!x) continue; row.querySelector('strong').textContent = `${pc(x.pct)} %`; const r = row.querySelector('input'); if (r && r !== input) { r.value = x.pct; } r?.style.setProperty('--p', `${x.pct}%`); }
+          // (a share being typed in has a field in place of its value: that field is told the new share instead)
+          for (const row of flourBox.children) {
+            const x = s.blend.find((q) => q.id === row.dataset.id); if (!x) continue;
+            const st = row.querySelector('.dg-val strong'); if (st) st.textContent = `${pc(x.pct)} %`;
+            row.querySelector('.dg-gwrap')?.__set?.(x.pct);
+            const r = row.querySelector('input[type=range]'); if (r && r !== input) r.value = x.pct; r?.style.setProperty('--p', `${x.pct}%`);
+          }
           update();
         });
         input.addEventListener('change', () => { adj = null; paintFlours(false); save(); });
