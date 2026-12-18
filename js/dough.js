@@ -738,10 +738,17 @@ export function doughPanel() {
       }
     };
     let row = null;
-    input.addEventListener('input', () => { s[key] = Number(input.value); onSet?.(); paintMe(); update(); });
-    input.addEventListener('change', save);
+    input.addEventListener('input', () => { s[key] = Number(input.value); onSet?.(); paintMe(); update(true); });
+    input.addEventListener('change', () => { update(); save(); });
     const field = numField(label, min, max, step, unit, () => s[key], (v, final) => { s[key] = v; input.value = v; onSet?.(); paintMe(); update(); if (final) save(); }, () => field.__back());
-    row = h('div', { class: 'dg-sl' }, h('span', { class: 'dg-sl-top' }, h('span', {}, label), tapValue(val, field)), input, hintEl, infoEl);
+    // the value keeps the width of its longest ("12 h 30 min"), so its name wraps the same way whatever it shows
+    // and the slider doesn't jump up and down under the finger
+    const valBtn = tapValue(val, field);
+    let longest = 0;
+    for (let v = min; v <= max + 1e-9; v += step) longest = Math.max(longest, String(fmt(Math.round(v * 100) / 100)).length);
+    valBtn.style.minWidth = `${(longest * 0.62).toFixed(2)}em`;
+    valBtn.style.textAlign = 'right';
+    row = h('div', { class: 'dg-sl' }, h('span', { class: 'dg-sl-top' }, h('span', {}, label), valBtn), input, hintEl, infoEl);
     row.__paint = paintMe;
     paintMe();
     return row;
@@ -847,7 +854,7 @@ export function doughPanel() {
     roomRow?.__paint(); coldRow?.__paint();
     if (coldRow) coldRow.hidden = !s.cold;
   }
-  function paintWhen() {
+  function paintWhen(live = false) {
     const sc = schedule();
     const rise = [L(`${dur(s.room * 60)} na sobnoj temperaturi`, `${dur(s.room * 60)} at room temperature`), s.cold ? L(`${dur(s.coldH * 60)} u hladnjaku`, `${dur(s.coldH * 60)} in the fridge`) : ''].filter(Boolean).join(' + ');
     whenSum.replaceChildren(...[
@@ -860,7 +867,7 @@ export function doughPanel() {
     if (planNote?.note === 'short') notes.push(['warn', L(`Premalo vremena za dobro dizanje – najranije može biti gotovo ${clock(Date.now() + planNote.earliest * 60_000)}.`, `Too little time for a good rise – the earliest it can be ready is ${clock(Date.now() + planNote.earliest * 60_000)}.`)]);
     if (planNote?.note === 'nofridge') notes.push(['tip', L(`Za hladnjak nema dovoljno vremena (treba barem ${dur((riseOf(kind, s).coldRoom + riseOf(kind, s).cold[0]) * 60)} dizanja) – diže se na sobnoj temperaturi.`, `Not enough time for the fridge (it needs at least ${dur((riseOf(kind, s).coldRoom + riseOf(kind, s).cold[0]) * 60)} of rising) – it rises at room temperature instead.`)]);
     for (const x of checkRecipe(kind, s, have).filter((q) => q.where === 'yeast')) notes.push([x.lvl, x.text]);
-    whenNote.replaceChildren(...notes.map(([k, t]) => h('p', { class: `dg-warn is-${k}` }, icon(k === 'tip' ? 'idea' : 'alert'), h('span', {}, t))));
+    if (!live) whenNote.replaceChildren(...notes.map(([k, t]) => h('p', { class: `dg-warn is-${k}` }, icon(k === 'tip' ? 'idea' : 'alert'), h('span', {}, t))));
   }
   const sliders = [];
   let coldRow = null; let roomRow = null;
@@ -928,9 +935,9 @@ export function doughPanel() {
             row.querySelector('.dg-gwrap')?.__set?.(x.pct);
             const r = row.querySelector('input[type=range]'); if (r && r !== input) r.value = x.pct; r?.style.setProperty('--p', `${x.pct}%`);
           }
-          update();
+          update(true);
         });
-        input.addEventListener('change', () => { adj = null; paintFlours(false); save(); });
+        input.addEventListener('change', () => { adj = null; paintFlours(false); update(); save(); });
         // the share typed: the others make room as it is typed, all built again when it is left
         const field = numField(L(`Udio: ${f.name()}`, `Share: ${f.name()}`), 5, 95, 1, '%', () => s.blend.find((q) => q.id === b.id)?.pct ?? b.pct, (v, final) => {
           s.mixManual = true;
@@ -1265,7 +1272,8 @@ export function doughPanel() {
   paintTabs();
 
   let n = null;
-  function update() {
+  // live: a slider is being dragged – the numbers and the totals follow, the notes (which change heights) wait
+  function update(live = false) {
     n = doughNumbers(kind, s);
     glide(totalEl, n.total, (v) => `${gr(v)} g`);
     if (kind === 'pizza' && s.by === 'flour') s.balls = n.pieces; // as many balls as the flour makes
@@ -1290,7 +1298,7 @@ export function doughPanel() {
       flourCells.replaceChildren(...s.blend.map((b) => cell(`f:${b.id}`, `${L('Brašno', 'Flour')} ${FL[b.id].name()}`)));
     }
     for (const f of n.flours) put(`f:${f.id}`, f.g, f.pct);
-    flourNotes();
+    if (!live) flourNotes();
     paintAuto();
     put('water', n.water, s.hyd);
     cells.water.subEl.textContent = n.sour ? L(`${n.waterTemp} °C · + ${gr(n.starter / 2)} g u starteru`, `${n.waterTemp} °C · + ${gr(n.starter / 2)} g in the starter`) : `${n.waterTemp} °C`;
@@ -1315,9 +1323,8 @@ export function doughPanel() {
         : L(`Kvasac se računa iz vremena i temperature: ${pc(n.yeastPct)} % suhog. Duže ili hladnije dizanje = manje kvasca i više okusa.`,
           `The yeast comes from the time and temperature: ${pc(n.yeastPct)} % dry. Longer or colder rising = less yeast and more flavour.`);
     }
-    paintWhen();
-    paintMethod();
-    paintNotes();
+    paintWhen(live);
+    if (!live) { paintMethod(); paintNotes(); }
   }
 
   // ---- the method to follow, step by step: what to weigh, then each step with its time, a timer and

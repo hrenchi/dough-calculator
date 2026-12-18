@@ -606,6 +606,36 @@ async function check(name, fn) {
     return (!/Dizanje na sobnoj|Rising at room/.test(inWhen2) && inMore) || `uz „Gotovo u…”: ${inWhen2} / u prilagodbi: ${inMore}`;
   });
 
+  await check('klizači ne skaču pod prstom (svaki klizač, 360 i 412 px, oba jezika)', async () => {
+    const bad = [];
+    for (const [w, lang] of [[360, 'hr'], [412, 'en'], [412, 'hr']]) {
+      const c2 = await browser.newContext({ viewport: { width: w, height: 900 } });
+      const p3 = await c2.newPage();
+      await p3.addInitScript((l) => { if (!sessionStorage.x) { localStorage.setItem('dc_lang', l); localStorage.setItem('dc_more', 'true'); sessionStorage.x = 1; } }, lang);
+      await p3.goto(base + '?nosw'); await p3.waitForSelector('.dg-hero');
+      for (const k of [0, 1, 3]) {
+        await p3.click(`.dg-kinds button >> nth=${k}`); await p3.click('.dg-plan [data-plan="now"]'); await p3.waitForTimeout(200);
+        bad.push(...await p3.evaluate(async () => {
+          const out = [];
+          for (const range of [...document.querySelectorAll('.dg-range')].filter((x) => x.offsetParent && !x.closest('.dg-mixbox'))) {
+            const row = range.closest('.dg-sl'); const ys = new Set();
+            const n = Math.min(60, Math.round((range.max - range.min) / range.step));
+            for (let i = 0; i <= n; i++) {
+              range.value = Number(range.min) + ((range.max - range.min) * i) / n; range.dispatchEvent(new Event('input', { bubbles: true }));
+              await new Promise((ok) => requestAnimationFrame(ok));
+              ys.add(Math.round(range.getBoundingClientRect().top - row.getBoundingClientRect().top));
+            }
+            range.dispatchEvent(new Event('change', { bubbles: true }));
+            if (ys.size > 1) out.push(`${range.getAttribute('aria-label')} (${[...ys].join('/')})`);
+          }
+          return out;
+        }).then((x) => x.map((y) => `${w} ${lang}: ${y}`)));
+      }
+      await c2.close();
+    }
+    return !bad.length || [...new Set(bad)].slice(0, 5).join(' | ');
+  });
+
   await check('bez grešaka i bez zahtjeva prema vani', () => (errors.length || outside.length ? JSON.stringify({ errors, outside }) : true));
 
   await browser.close(); server.close();

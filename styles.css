@@ -781,3 +781,5 @@ dialog.sheet { background: var(--card); border: 0; border-radius: 24px; }
 .dg-star { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
 .dg-mline { min-height: 44px; }
 .dg-bar span[hidden] { display: none; }
+/* the rise's recommendation keeps its room, so the rows under it don't jump while sliding */
+.dg-whencard .dg-sl > .dg-hint, .dg-byhand ~ .dg-sl > .dg-hint { min-height: calc(2 * 1.45em); }
