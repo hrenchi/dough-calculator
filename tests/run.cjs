@@ -593,6 +593,19 @@ async function check(name, fn) {
     return /70 %/.test(moved) || 'pomaknuti udio pokazuje ' + moved; // the field being typed in keeps what is typed
   });
 
+  await check('počinjem sada: dizanje je u kartici „Kada”, s preporukom; „Gotovo u…” ga vraća u prilagodbu', async () => {
+    await page.click('.dg-tab[data-to="recipe"]'); await page.click('.dg-kinds button >> nth=0'); await page.waitForTimeout(150);
+    await page.click('.dg-plan [data-plan="now"]'); await page.waitForTimeout(200);
+    const inWhen = await page.evaluate(() => { const r = [...document.querySelectorAll('.dg-whencard .dg-range')].map((x) => x.getAttribute('aria-label')); return r.join('|'); });
+    const hint = await page.evaluate(() => [...document.querySelectorAll('.dg-whencard .dg-sl')].map((x) => x.textContent).join(' '));
+    await page.click('.dg-plan [data-plan="ready"]'); await page.waitForTimeout(200);
+    const inWhen2 = await page.evaluate(() => [...document.querySelectorAll('.dg-whencard .dg-range')].map((x) => x.getAttribute('aria-label')).join('|'));
+    const inMore = await page.evaluate(() => !!document.querySelector('.dg-morebody .dg-byhand'));
+    if (!/Dizanje na sobnoj|Rising at room/.test(inWhen) || !/U hladnjaku|In the fridge/.test(inWhen)) return 'u „Kada” uz „Počinjem sada”: ' + inWhen;
+    if (!/(Preporuka|Recommended): 3 h (prije i poslije hladnjaka|before and after the fridge)/.test(hint) || !/(preporuka|recommended) 16–24 h/.test(hint)) return 'preporuka: ' + hint.slice(0, 200);
+    return (!/Dizanje na sobnoj|Rising at room/.test(inWhen2) && inMore) || `uz „Gotovo u…”: ${inWhen2} / u prilagodbi: ${inMore}`;
+  });
+
   await check('bez grešaka i bez zahtjeva prema vani', () => (errors.length || outside.length ? JSON.stringify({ errors, outside }) : true));
 
   await browser.close(); server.close();

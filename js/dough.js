@@ -733,7 +733,7 @@ export function doughPanel() {
       if (infoEl) {
         const o = outOf(kind, key, s[key]); const r = rangeText(kind, key);
         const say = o ? ((o < 0 ? inf.low : inf.high)?.() || inf.what()) : inf.what();
-        infoEl.replaceChildren(...(o ? [icon('alert')] : []), h('span', {}, say, r ? h('b', {}, ` ${L('Preporuka', 'Best')}: ${r}`) : null));
+        infoEl.replaceChildren(...(o ? [icon('alert')] : []), h('span', {}, say, r ? h('b', {}, ` ${key === 'coldH' ? L('Moguće', 'Possible') : L('Preporuka', 'Best')}: ${r}`) : null));
         row?.classList.toggle('is-out', !!o);
       }
     };
@@ -829,7 +829,7 @@ export function doughPanel() {
   atIn.addEventListener('change', setReady);
   const paintPlan = () => {
     planSeg.replaceChildren(...[['now', L('Počinjem sada', 'Starting now')], ['ready', L('Gotovo u…', 'Ready at…')]].map(([k, label]) => h('button', {
-      type: 'button', role: 'radio', 'data-plan': k, 'aria-checked': String(plan.mode === k), onclick: () => { plan.mode = k; if (k === 'now') plan.start = Date.now(); clearTicks(); applyPlan(); paintPlan(); update(); save(); },
+      type: 'button', role: 'radio', 'data-plan': k, 'aria-checked': String(plan.mode === k), onclick: () => { if (plan.mode === k && k !== 'now') return; plan.mode = k; if (k === 'now') plan.start = Date.now(); clearTicks(); applyPlan(); build(); save(); },
     }, label)));
     readyRow.hidden = plan.mode !== 'ready';
     const d = Math.max(0, Math.min(3, Math.floor((plan.ready - dayStart(0)) / 86_400_000)));
@@ -840,7 +840,7 @@ export function doughPanel() {
   function applyPlan() {
     planNote = null;
     s.fridge ??= !!s.cold;
-    if (s.riseManual) { s.cold = s.fridge; if (coldRow) coldRow.hidden = !s.cold; return; }
+    if (s.riseManual) { s.cold = s.fridge; if (coldRow) coldRow.hidden = !s.cold; roomRow?.__paint(); coldRow?.__paint(); return; }
     const r = planRise(kind, s, plan.mode === 'ready' ? (plan.ready - Date.now()) / 60_000 : null, s.fridge);
     s.room = r.room; s.cold = r.cold; s.coldH = r.coldH;
     planNote = r.note ? r : null;
@@ -854,8 +854,8 @@ export function doughPanel() {
       h('span', {}, L('Dizanje: ', 'Rising: '), h('b', {}, rise)),
       h('span', {}, L('Počni: ', 'Start: '), h('b', {}, clock(sc.start)), ' · ', L('gotovo: ', 'ready: '), h('b', {}, clock(sc.end))),
       plan.mode === 'now' && Date.now() - sc.start > 10 * 60_000 ? h('span', {}, h('button', { type: 'button', class: 'dg-link dg-restart', onclick: () => { plan.start = Date.now(); clearTicks(); applyPlan(); update(); save(); } }, L('Počni ponovno od sada', 'Start again from now'))) : null,
-      s.riseManual ? h('span', {}, L('Dizanje je postavljeno ručno · ', 'The rise is set by hand · '),
-        h('button', { type: 'button', class: 'dg-link', onclick: () => { delete s.riseManual; applyPlan(); update(); save(); } }, L('vrati na automatski', 'back to automatic'))) : null].filter(Boolean));
+      s.riseManual ? h('span', {}, plan.mode === 'now' ? L('Svoje dizanje · ', 'Your own rise · ') : L('Dizanje je postavljeno ručno · ', 'The rise is set by hand · '),
+        h('button', { type: 'button', class: 'dg-link', onclick: () => { delete s.riseManual; applyPlan(); update(); save(); } }, plan.mode === 'now' ? L('vrati preporučeno', 'use the recommended') : L('vrati na automatski', 'back to automatic'))) : null].filter(Boolean));
     const notes = [];
     if (planNote?.note === 'short') notes.push(['warn', L(`Premalo vremena za dobro dizanje – najranije može biti gotovo ${clock(Date.now() + planNote.earliest * 60_000)}.`, `Too little time for a good rise – the earliest it can be ready is ${clock(Date.now() + planNote.earliest * 60_000)}.`)]);
     if (planNote?.note === 'nofridge') notes.push(['tip', L(`Za hladnjak nema dovoljno vremena (treba barem ${dur((riseOf(kind, s).coldRoom + riseOf(kind, s).cold[0]) * 60)} dizanja) – diže se na sobnoj temperaturi.`, `Not enough time for the fridge (it needs at least ${dur((riseOf(kind, s).coldRoom + riseOf(kind, s).cold[0]) * 60)} of rising) – it rises at room temperature instead.`)]);
@@ -1185,8 +1185,17 @@ export function doughPanel() {
     const tempRow = slider('temp', L('Temperatura prostorije', 'Room temperature'), 16, 30, 1, (v) => `${v} °C`, null, null, '°C');
     // the rise by hand (in "Adjust the dough"): moving it stops the plan from setting it
     const byHand = () => { s.riseManual = true; paintWhen(); };
-    roomRow = slider('room', L('Dizanje na sobnoj temperaturi (ukupno)', 'Rising at room temperature (in all)'), kind === 'pizza' ? 2 : 1, 24, 0.5, hFmt, null, byHand, 'h');
-    coldRow = slider('coldH', L('U hladnjaku', 'In the fridge'), 8, 72, 1, hFmt, coldHint, byHand, 'h');
+    // what is recommended for this dough (yeast or a starter, with the fridge or not), and a word when far from it
+    const hrs = (a, b) => (a === b ? `${pc(a)} h` : `${pc(a)}–${pc(b)} h`);
+    const roomHint = (v) => {
+      const r = riseOf(kind, s); const [lo, hi] = s.cold ? [r.coldRoom, r.coldRoom] : r.room;
+      const rec = L(`Preporuka: ${hrs(lo, hi)}${s.cold ? ' prije i poslije hladnjaka' : ''}`, `Recommended: ${hrs(lo, hi)}${s.cold ? ' before and after the fridge' : ''}`);
+      return v < lo - 0.01 ? `${rec} · ${L('kraće: više kvasca, manje okusa', 'shorter: more yeast, less flavour')}`
+        : v > hi * 1.5 ? `${rec} · ${L('dulje od potrebnog – pazi da se ne predigne', 'longer than it needs – watch it doesn’t over-rise')}` : rec;
+    };
+    const coldRec = (v) => { const r = riseOf(kind, s); return `${coldHint(v)} · ${L(`preporuka ${hrs(r.cold[0], r.cold[1])}`, `recommended ${hrs(r.cold[0], r.cold[1])}`)}`; };
+    roomRow = slider('room', L('Dizanje na sobnoj temperaturi (ukupno)', 'Rising at room temperature (in all)'), kind === 'pizza' ? 2 : 1, 24, 0.5, hFmt, roomHint, byHand, 'h');
+    coldRow = slider('coldH', L('U hladnjaku', 'In the fridge'), 8, 72, 1, hFmt, coldRec, byHand, 'h');
     sliders.push(...more.filter(Boolean), tempRow, roomRow, coldRow);
     // what makes it rise: yeast, or a sourdough starter (slower – the plan follows)
     const leavenSeg = rich ? null : h('div', { class: 'dg-step dg-leaven' }, h('span', {}, L('Diže se s', 'Rises with')),
@@ -1219,10 +1228,11 @@ export function doughPanel() {
       cell('water', rich ? L('Mlijeko', 'Milk') : L('Voda', 'Water')), cell('eggs', L('Jaja', 'Eggs')), cell('butter', L('Maslac', 'Butter')), cell('salt', L('Sol', 'Salt')), cell('oil', L('Maslinovo ulje', 'Olive oil')),
       cell('honey', rich ? L('Šećer', 'Sugar') : L('Med ili šećer', 'Honey or sugar')), cell('seeds', L('Sjemenke', 'Seeds')), cell('starter', L('Aktivno kiselo tijesto', 'Active starter')), cell('dry', L('Suhi kvasac', 'Dry yeast')), cell('fresh', L('ili svježi kvasac', 'or fresh yeast')));
     for (const c of Object.values(cells)) { c.v.__v = undefined; }
-    moreBody.replaceChildren(...more.filter(Boolean),
+    const riseHere = plan.mode === 'now';
+    moreBody.replaceChildren(...more.filter(Boolean), ...(riseHere ? [] : [
       h('div', { class: 'dg-byhand' }, h('strong', {}, L('Dizanje ručno', 'The rise by hand')),
         h('small', { class: 'dg-hint' }, L('Inače se računa iz „Kada”. Pomakni klizač da ga postaviš sam.', 'Otherwise it is worked out from "When". Move a slider to set it yourself.'))),
-      roomRow, coldRow);
+      roomRow, coldRow]));
     paintMore();
 
     body.replaceChildren(
@@ -1230,7 +1240,7 @@ export function doughPanel() {
       // ---- recipe
       h('section', { class: 'dg-card', 'data-tab': 'recipe' }, h('h4', {}, L('Koliko', 'How much')), lastBake, qtyBox, qtyNote),
       h('section', { class: 'dg-card dg-flourcard', 'data-tab': 'recipe' }, h('h4', {}, L('Brašna', 'Flours')), haveBox, mixLine, blendInfoEl, warnBox, h('div', { class: 'dg-mixrow' }, mixBtn), mixBox),
-      h('section', { class: 'dg-card dg-whencard', 'data-tab': 'recipe' }, h('h4', {}, L('Kada', 'When')), planSeg, readyRow, leavenSeg, fridgeTog, tempRow, whenSum, whenNote,
+      h('section', { class: 'dg-card dg-whencard', 'data-tab': 'recipe' }, h('h4', {}, L('Kada', 'When')), planSeg, readyRow, leavenSeg, fridgeTog, ...(riseHere ? [roomRow, coldRow] : []), tempRow, whenSum, whenNote,
         h('small', { class: 'dg-hint dg-yeast' })),
       h('section', { class: 'dg-card dg-morecard', 'data-tab': 'recipe' }, moreBtn, moreSum, moreBody),
       h('div', { class: 'dg-tabend', 'data-tab': 'recipe' },

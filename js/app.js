@@ -8,7 +8,7 @@ import { doughPanel } from './dough.js';
 import { timersButton } from './timers.js';
 
 const BUGS_URL = 'https://github.com/hrenchi/dough-calculator/issues/new/choose';
-export const VERSION = '1.6.3';
+export const VERSION = '1.6.4';
 
 // ---- colours: the device's light or dark setting (the browser bar follows it)
 const meta = document.querySelector('meta[name="theme-color"]');
