@@ -590,10 +590,11 @@ function stepsFor(kind, s) {
 // ---------------------------------------------------------------------
 export const RISE = {
   //            room: least – best (h)   with the fridge: hours at room, fridge least – best
-  pizza: { room: [2, 6], coldRoom: 3, cold: [16, 24] },
-  bread: { room: [2, 4], coldRoom: 2.5, cold: [8, 14] },
-  focaccia: { room: [2, 5], coldRoom: 3, cold: [8, 16] },
-  brioche: { room: [2, 3], coldRoom: 3, cold: [8, 12] },
+  // coldMax: how long it may stay in the fridge so that the start isn't in the middle of the night
+  pizza: { room: [2, 6], coldRoom: 3, cold: [16, 24], coldMax: 48 },
+  bread: { room: [2, 4], coldRoom: 2.5, cold: [8, 14], coldMax: 20 },
+  focaccia: { room: [2, 5], coldRoom: 3, cold: [8, 16], coldMax: 24 },
+  brioche: { room: [2, 3], coldRoom: 3, cold: [8, 12], coldMax: 18 },
 };
 // the minutes that are not rising (mixing, shaping, baking, cooling)
 export function fixedMinutes(kind, s) {
@@ -604,18 +605,40 @@ export function fixedMinutes(kind, s) {
 // fridge: the fridge is wanted. → { room, cold, coldH, note: '' | 'short' | 'nofridge', earliest (minutes from now) }
 // a starter rises slower than yeast: longer at room temperature
 export const RISE_SOUR = {
-  pizza: { room: [5, 8], coldRoom: 5, cold: [16, 24] },
-  bread: { room: [5, 8], coldRoom: 4, cold: [10, 16] },
-  focaccia: { room: [5, 8], coldRoom: 4, cold: [10, 16] },
+  pizza: { room: [5, 8], coldRoom: 5, cold: [16, 24], coldMax: 48 },
+  bread: { room: [5, 8], coldRoom: 4, cold: [10, 16], coldMax: 20 },
+  focaccia: { room: [5, 8], coldRoom: 4, cold: [10, 16], coldMax: 24 },
 };
 export const riseOf = (kind, s) => (isSour(kind, s) ? RISE_SOUR[kind] : null) ?? RISE[kind] ?? RISE.pizza;
-export function planRise(kind, s, minutes = null, fridge = !!s.cold) {
+// a moment between 22:30 and 7:00: nobody wants to start a dough then
+const atNight = (ms) => { const d = new Date(ms); const m = d.getHours() * 60 + d.getMinutes(); return m >= 22 * 60 + 30 || m < 7 * 60; };
+// now (given): a start in the middle of the night moves – to the evening before, with longer in the fridge
+// (up to coldMax), or else to the morning, with less (down to the least)
+export function planRise(kind, s, minutes = null, fridge = !!s.cold, now = null) {
   const r = riseOf(kind, s);
   const fixed = fixedMinutes(kind, s);
   const coldH = s.coldH ?? r.cold[1];
   if (minutes == null) return fridge ? { room: r.coldRoom, cold: true, coldH: r.cold[1], note: '' } : { room: r.room[1], cold: false, coldH, note: '' };
   const hours = (minutes - fixed) / 60; // for rising
-  if (fridge && hours - r.coldRoom >= r.cold[0]) return { room: r.coldRoom, cold: true, coldH: Math.min(r.cold[1], Math.floor(hours - r.coldRoom)), note: '' };
+  if (fridge && hours - r.coldRoom >= r.cold[0]) {
+    let cH = Math.min(r.cold[1], Math.floor(hours - r.coldRoom));
+    if (now != null) {
+      const startOf = (c) => now + (minutes - fixed - (r.coldRoom + c) * 60) * 60_000;
+      const st = startOf(cH);
+      if (atNight(st)) {
+        // the evening before: 21:00 of the day the night began
+        // (or a little later, when it is past 21:00 already)
+        const eve = new Date(st); if (eve.getHours() < 12) eve.setDate(eve.getDate() - 1); eve.setHours(21, 0, 0, 0);
+        const evening = Math.max(eve.getTime(), now + 15 * 60_000);
+        const longer = cH + Math.floor((st - evening) / 3_600_000);
+        const morning = new Date(st); if (morning.getHours() >= 12) morning.setDate(morning.getDate() + 1); morning.setHours(7, 0, 0, 0);
+        const shorter = cH - Math.ceil((morning.getTime() - st) / 3_600_000);
+        if (longer > cH && longer <= (r.coldMax ?? r.cold[1]) && longer <= hours - r.coldRoom && startOf(longer) >= now + 10 * 60_000 && !atNight(startOf(longer))) cH = longer;
+        else if (shorter >= r.cold[0] && shorter < cH) cH = shorter;
+      }
+    }
+    return { room: r.coldRoom, cold: true, coldH: cH, note: '' };
+  }
   const room = Math.min(r.room[1], Math.floor(hours * 2) / 2);
   if (room >= r.room[0]) return { room, cold: false, coldH, note: fridge ? 'nofridge' : '' };
   return { room: r.room[0], cold: false, coldH, note: 'short', earliest: fixed + r.room[0] * 60 };
@@ -891,7 +914,7 @@ export function doughPanel() {
     planNote = null;
     s.fridge ??= !!s.cold;
     if (s.riseManual) { s.cold = s.fridge; if (coldRow) coldRow.hidden = !s.cold; roomRow?.__paint(); coldRow?.__paint(); return; }
-    const r = planRise(kind, s, plan.mode === 'ready' ? (plan.ready - Date.now()) / 60_000 : null, s.fridge);
+    const r = planRise(kind, s, plan.mode === 'ready' ? (plan.ready - Date.now()) / 60_000 : null, s.fridge, Date.now());
     s.room = r.room; s.cold = r.cold; s.coldH = r.coldH;
     planNote = r.note ? r : null;
     roomRow?.__paint(); coldRow?.__paint();

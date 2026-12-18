@@ -10,7 +10,7 @@ import { helpButton, tourFirstTime } from './tour.js';
 import { wizardView } from './wizard.js';
 
 const BUGS_URL = 'https://github.com/hrenchi/dough-calculator/issues/new/choose';
-export const VERSION = '1.11.0';
+export const VERSION = '1.11.1';
 
 // ---- colours: the device's light or dark setting (the browser bar follows it)
 const meta = document.querySelector('meta[name="theme-color"]');

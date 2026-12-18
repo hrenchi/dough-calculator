@@ -169,7 +169,7 @@ export function wizardView(api, { onAdvanced }) {
     const ing = [
       ...n.flours.filter((f) => f.g >= 1).map((f) => row(`${L('Brašno', 'Flour')} ${FL[f.id].name()}`, f.g)),
       row(rich ? L('Mlijeko', 'Milk') : L('Voda', 'Water'), n.water, L(`temperatura ${n.waterTemp} °C`, `at ${n.waterTemp} °C`)),
-      n.eggs > 0 ? row(L('Jaja', 'Eggs'), n.eggs, L(`otprilike ${Math.round(n.eggN * 10) / 10} kom`, `about ${Math.round(n.eggN * 10) / 10} eggs`)) : '',
+      n.eggs > 0 ? row(L('Jaja', 'Eggs'), n.eggs, L(`otprilike ${(Math.round(n.eggN * 10) / 10).toLocaleString('hr')} kom`, `about ${Math.round(n.eggN * 10) / 10} eggs`)) : '',
       n.butter > 0 ? row(L('Maslac', 'Butter'), n.butter, L('omekšan', 'softened')) : '',
       row(L('Sol', 'Salt'), n.salt),
       n.oil >= 1 ? row(L('Maslinovo ulje', 'Olive oil'), n.oil) : '',

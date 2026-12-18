@@ -125,6 +125,13 @@ async function check(name, fn) {
     if (r.room !== 3 || !r.cold || r.coldH !== 24 || r.note) return 'sada, hladnjak: ' + JSON.stringify(r);
     r = dg.planRise('pizza', s, 48 * 60, true); // two days: still the best day in the fridge, the start is later
     if (r.coldH !== 24 || r.note) return '48 h: ' + JSON.stringify(r);
+    // a start in the middle of the night moves to the evening before, with a little longer in the fridge
+    var nNow = new Date(2026, 11, 18, 18, 15).getTime(), nReady = new Date(2026, 11, 19, 19, 0).getTime();
+    var bs3 = dg.soundSettings('bread', {});
+    var rN = dg.planRise('bread', bs3, (nReady - nNow) / 60000, true, nNow);
+    var nTot = dg.doughSteps('bread', Object.assign({}, bs3, { room: rN.room, cold: true, coldH: rN.coldH })).reduce(function (a, x) { return a + x[2]; }, 0);
+    var nStart = new Date(nReady - nTot * 60000);
+    if (nStart.getDate() !== 18 || nStart.getHours() < 19 || nStart.getHours() > 22 || rN.coldH > 20) return 'noćni početak se nije pomaknuo na večer: ' + nStart + ' ' + JSON.stringify(rN);
     r = dg.planRise('pizza', s, 21 * 60, true); // 21 h: 17 h in the fridge
     if (r.coldH !== 17 || !r.cold) return '21 h: ' + JSON.stringify(r);
     r = dg.planRise('pizza', s, 10 * 60, true); // no room for the fridge: 6 h at room temperature
