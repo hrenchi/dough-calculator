@@ -684,7 +684,7 @@ export function doughPanel() {
   const totalEl = h('strong', { class: 'dg-total' });
   const totalSub = h('small', {});
   const bar = h('div', { class: 'dg-bar', 'aria-hidden': 'true' });
-  const BAR = [['flour', 'var(--dg-flour)'], ['water', 'var(--cool)'], ['salt', 'var(--text)'], ['oil', 'var(--ok)'], ['honey', 'var(--heat)'], ['eggs', '#F2C94C'], ['butter', '#F6E7A8'], ['seeds', '#8A6A3B'], ['dry', 'var(--crust)'], ['starter', '#C9B38A']];
+  const BAR = [['flour', 'var(--flourc)'], ['water', 'var(--cool)'], ['salt', 'var(--text)'], ['oil', 'var(--ok)'], ['honey', 'var(--heat)'], ['eggs', '#F2C94C'], ['butter', '#F6E7A8'], ['seeds', '#8A6A3B'], ['dry', 'var(--crust)'], ['starter', '#C9B38A']];
   const segs = Object.fromEntries(BAR.map(([k, c]) => [k, h('span', { style: `background:${c}` })]));
   bar.append(...Object.values(segs));
   const hero = h('div', { class: 'dg-hero' }, h('div', { class: 'dg-sum' }, totalEl, totalSub), bar);
@@ -1260,7 +1260,7 @@ export function doughPanel() {
         : L(`tijesta · hidratacija ${s.hyd} %`, `of dough · hydration ${s.hyd} %`);
     if (isRich(kind)) totalSub.textContent = L(`tijesta · ${s.balls} peciva × ${gr(n.piece)} g`, `of dough · ${s.balls} rolls × ${gr(n.piece)} g`);
     const barOf = { ...n, flour: n.flours.reduce((a, f) => a + f.g, 0) };
-    for (const [k] of BAR) segs[k].style.flexGrow = String(barOf[k] > 0 ? Math.max(barOf[k], n.total * 0.012) : 0); // the small ones still show
+    for (const [k] of BAR) { segs[k].hidden = !(barOf[k] > 0); segs[k].style.flexGrow = String(barOf[k] > 0 ? Math.max(barOf[k], n.total * 0.012) : 0); } // the small ones still show; none leave a gap
     const put = (k, v, p, hide = false) => {
       const c = cells[k]; if (!c) return;
       c.el.hidden = hide;

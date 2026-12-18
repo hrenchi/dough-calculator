@@ -14,6 +14,7 @@
   --faint: #81776F;
 
   --crust: #FF6B4A;      /* the accent: tomato */
+  --flourc: #D9BC8C;     /* flour, in the bar under the total */
   --crust-ink: #1C0E09;  /* text on the accent */
   --gold: #F2B35A;       /* stars */
   --heat: #F2994A;       /* oven, warnings */
@@ -44,6 +45,7 @@
     --muted: #675D55;
     --faint: #9C928A;
     --crust: #D63F22;
+    --flourc: #E2C79A;
     --crust-ink: #FFFFFF;
     --gold: #E39A2B;
     --heat: #C9661C;
@@ -760,3 +762,22 @@ dialog.sheet { background: var(--card); border: 0; border-radius: 24px; }
 .dg-panflour b { font: 700 17px/1 var(--display); color: var(--crust-text, var(--crust)); }
 .dg-byrow { flex-wrap: wrap; }
 .dg-byrow .pd-seg button, .dg-pan button { min-height: 36px; padding: 0 14px; font-size: 14px; }
+
+/* =====================================================================
+   Spacing: every box stacks its rows with room between them; a label and its choice
+   stack too (label above, buttons under it), so nothing is squeezed to the edge; tap targets 44 px.
+   ===================================================================== */
+.dg-qty, .dg-ovenbox, .dg-diary, .dg-morebody, .dg-mixbox, .dg-nowbox { display: flex; flex-direction: column; gap: 14px; }
+.dg-sl { gap: 8px; }
+.dg-sl-top { align-items: center; }
+.dg-step { flex-wrap: wrap; row-gap: 8px; min-height: 44px; }
+.dg-panrow, .dg-byrow, .dg-leaven, .dg-thickrow, .dg-ovenbox > .pd-seg { flex-direction: column; align-items: flex-start; gap: 8px; min-height: 0; }
+.dg-panrow .pd-seg, .dg-byrow .pd-seg, .dg-leaven .pd-seg, .dg-thickrow .pd-seg { width: 100%; }
+.dg-pansel, .dg-ovenmax, .dg-day, .dg-at { min-height: 44px; }
+.dg-whensum { gap: 6px; }
+.dg-morebtn { min-height: 44px; }
+.dg-mixbtn, .dg-tblbtn, .dg-allfl, .dg-add, .dg-sugg { min-height: 40px; }
+.dg-toggle { min-height: 44px; }
+.dg-star { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
+.dg-mline { min-height: 44px; }
+.dg-bar span[hidden] { display: none; }

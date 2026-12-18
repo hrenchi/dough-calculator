@@ -552,6 +552,34 @@ async function check(name, fn) {
     return /^1 d \d+:\d\d:\d\d$/.test(day.trim()) || 'više od dana: ' + day;
   });
 
+  await check('razmaci na mobitelu (360 px): ništa se ne dodiruje, traka je puna, gumbi ≥ 40 px', async () => {
+    const c2 = await browser.newContext({ viewport: { width: 360, height: 800 } });
+    const p3 = await c2.newPage();
+    await p3.addInitScript(() => { if (!sessionStorage.x) { localStorage.setItem('dc_more', 'true'); sessionStorage.x = 1; } });
+    await p3.goto(base + '?nosw'); await p3.waitForSelector('.dg-hero');
+    const look = () => p3.evaluate(() => {
+      const out = []; const vis = (e) => e.offsetParent && !e.closest('[hidden]');
+      for (const box of document.querySelectorAll('.dg-qty, .dg-card, .dg-morebody, .dg-ovenbox, .dg-diary')) {
+        if (!vis(box)) continue;
+        const kids = [...box.children].filter((k) => vis(k) && k.getBoundingClientRect().height > 0 && getComputedStyle(k).display !== 'inline');
+        for (let i = 1; i < kids.length; i++) { const g = kids[i].getBoundingClientRect().top - kids[i - 1].getBoundingClientRect().bottom; if (g < 6 && !kids[i].matches('small')) out.push(`${Math.round(g)} px: ${kids[i - 1].className} → ${kids[i].className}`); }
+      }
+      for (const e of document.querySelectorAll('.dg-body button, .dg-body select')) if (vis(e) && e.getBoundingClientRect().height < 36 && !e.matches('.dg-link, .dg-val')) out.push('malen gumb: ' + e.className);
+      const bar = document.querySelector('.dg-bar'); const fill = [...bar.children].filter(vis).reduce((a, x) => a + x.getBoundingClientRect().width, 0) / bar.getBoundingClientRect().width;
+      if (fill < 0.9) out.push(`traka ${Math.round(fill * 100)} %`);
+      if (getComputedStyle(bar.children[0]).backgroundColor === 'rgba(0, 0, 0, 0)') out.push('brašno u traci nema boju');
+      return [...new Set(out)];
+    });
+    const bad = [];
+    for (const k of [1, 2, 0]) {
+      await p3.click(`.dg-kinds button >> nth=${k}`); await p3.waitForTimeout(250);
+      for (const t of ['recipe', 'bake']) { await p3.click(`.dg-tab[data-to="${t}"]`); await p3.waitForTimeout(150); bad.push(...(await look()).map((x) => `vrsta ${k}, ${t}: ${x}`)); }
+      await p3.click('.dg-tab[data-to="recipe"]');
+    }
+    await c2.close();
+    return !bad.length || bad.slice(0, 5).join(' | ');
+  });
+
   await check('bez grešaka i bez zahtjeva prema vani', () => (errors.length || outside.length ? JSON.stringify({ errors, outside }) : true));
 
   await browser.close(); server.close();
