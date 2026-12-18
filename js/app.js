@@ -9,7 +9,7 @@ import { timersButton } from './timers.js';
 import { helpButton, tourFirstTime } from './tour.js';
 
 const BUGS_URL = 'https://github.com/hrenchi/dough-calculator/issues/new/choose';
-export const VERSION = '1.8.0';
+export const VERSION = '1.9.0';
 
 // ---- colours: the device's light or dark setting (the browser bar follows it)
 const meta = document.querySelector('meta[name="theme-color"]');

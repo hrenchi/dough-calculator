@@ -6,7 +6,7 @@ Pizza, bread, focaccia and brioche rolls: say how much, tick the flours you have
 
 - Tri kartice: **Recept** (koliko, brašna, kada), **Vaganje** (količine), **Pečenje** (koraci s vremenom, timerom i kvačicama) · Three tabs: Recipe (how much, flours, when), Weigh (the amounts), Bake (the steps with times, timers and ticks)
 - „Gotovo u…” s hladnjakom ili bez – dizanje se izračuna samo · "Ready at…", with the fridge or without – the rise is worked out for you
-- Označena brašna biraju mješavinu (17 vrsta, s tablicom brašna); promijeni je prema cilju („Kakvo tijesto želiš?”) ili ručno („Udjeli ručno”) · The flours you tick pick the mix (17 kinds, with a flour table); change it by goal ("What should it be like?") or by hand ("Shares by hand")
+- Označena brašna biraju mješavinu (18 vrsta, s vodičem kroz brašna); promijeni je prema cilju („Kakvo tijesto želiš?”) ili ručno („Udjeli ručno”) · The flours you tick pick the mix (18 kinds, with a flour guide); change it by goal ("What should it be like?") or by hand ("Shares by hand")
 - „Prilagodi tijesto” (zatvoreno dok ne zatreba): voda, sol, ulje, med, sjemenke, autoliza, dizanje ručno – s rasponom i objašnjenjem za svaki · "Adjust the dough" (closed until wanted): each amount with its range and a note
 - Kvasac ili kiselo tijesto (starter): brašno i voda startera ulaze u recept, dizanje je duže · Yeast or a sourdough starter: its flour and water count in the recipe, the rise is longer
 - Pizza po broju ili iz brašna koje imaš; pećnica s ventilatorom ili bez i njezina najviša temperatura · Pizza by the number or from the flour you have; a fan oven or not, and how hot it goes

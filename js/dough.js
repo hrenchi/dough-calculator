@@ -140,6 +140,7 @@ export const FLOURS = [
   { id: 'tip1', name: () => 'Tip 1', gen: 'brašna Tip 1', w: 300, abs: 2, max: 76, tol: 18, c: '#E6CD96' },
   { id: 'tip2', name: () => 'Tip 2', gen: 'brašna Tip 2', w: 260, abs: 5, max: 80, tol: 12, c: '#CFAE73' },
   { id: 't400', name: () => L('T-400 / Tip 400 (glatko)', 'T-400 / Type 400 (fine white)'), gen: 'brašna T-400', w: 160, abs: -3, max: 65, tol: 6, c: '#FAF1D8' },
+  { id: 't500', name: () => L('T-500 (bijelo)', 'T-500 (white)'), gen: 'brašna T-500', w: 190, abs: -2, max: 67, tol: 7, c: '#F6E8C4' },
   { id: 't550', name: () => L('T-550 (oštro)', 'T-550 (white bread)'), gen: 'brašna T-550', w: 220, abs: -1, max: 70, tol: 9, c: '#EFDDB0' },
   { id: 't850', name: () => L('T-850 (polubijelo)', 'T-850 (light)'), gen: 'brašna T-850', w: 230, abs: 2, max: 74, tol: 10, c: '#DFC38B' },
   { id: 't1100', name: () => L('T-1100 (crno)', 'T-1100 (dark)'), gen: 'brašna T-1100', w: 220, abs: 4, max: 76, tol: 8, c: '#C29C5F' },
@@ -155,7 +156,7 @@ export const FLOURS = [
 ];
 // per 100 g, roughly (each mill differs): protein g, fibre g, minerals (ash) g
 const NUTR = {
-  tip00: [11.5, 2.2, 0.5], tip0: [12, 2.9, 0.65], manitoba: [13.5, 2.5, 0.6], t400: [10, 2.5, 0.4], t550: [11, 3, 0.55], t850: [11.5, 4.5, 0.85],
+  tip00: [11.5, 2.2, 0.5], tip0: [12, 2.9, 0.65], manitoba: [13.5, 2.5, 0.6], t400: [10, 2.5, 0.4], t500: [10.5, 2.7, 0.5], t550: [11, 3, 0.55], t850: [11.5, 4.5, 0.85],
   t1100: [12, 6, 1.1], whole: [13, 10.5, 1.6], rye: [9, 11, 1.2], spelt: [12.5, 4, 0.6], spelt_whole: [14, 9, 1.6], durum: [12.5, 3.5, 0.9], corn: [7, 7, 1.2],
   tip1: [12.5, 4, 0.75], tip2: [12.5, 6.5, 0.92], rye_whole: [10, 15, 1.8], buckwheat: [12, 7, 1.6],
 };
@@ -180,14 +181,14 @@ export function blendInfo(blend) {
 //   – flours that suit the dough (pref; some only up to a share, rye never in pizza),
 //   – a little wholemeal in bread is good for taste; fewer flours are simpler.
 const SUIT = {
-  pizza: { w: 270, pref: { tip1: 0.85, tip2: 0.55, buckwheat: 0.1, tip00: 1, tip0: 0.95, t550: 0.8, manitoba: 0.6, t850: 0.6, t400: 0.55, durum: 0.75, spelt: 0.4, whole: 0.5, spelt_whole: 0.35, t1100: 0.4, corn: 0.2 },
+  pizza: { w: 270, pref: { tip1: 0.85, tip2: 0.55, buckwheat: 0.1, tip00: 1, tip0: 0.95, t550: 0.8, manitoba: 0.6, t850: 0.6, t400: 0.55, t500: 0.65, durum: 0.75, spelt: 0.4, whole: 0.5, spelt_whole: 0.35, t1100: 0.4, corn: 0.2 },
     most: { durum: 30, whole: 20, spelt_whole: 20, t1100: 20, spelt: 50, manitoba: 50, corn: 10, tip2: 40, buckwheat: 10 } },
-  bread: { w: 300, pref: { tip1: 0.9, tip2: 0.85, rye_whole: 0.5, buckwheat: 0.3, t550: 1, tip0: 0.9, t850: 0.9, manitoba: 0.8, t1100: 0.8, whole: 0.8, tip00: 0.6, spelt: 0.7, spelt_whole: 0.7, durum: 0.7, rye: 0.6, t400: 0.4, corn: 0.45 },
+  bread: { w: 300, pref: { tip1: 0.9, tip2: 0.85, rye_whole: 0.5, buckwheat: 0.3, t550: 1, tip0: 0.9, t850: 0.9, manitoba: 0.8, t1100: 0.8, whole: 0.8, tip00: 0.6, spelt: 0.7, spelt_whole: 0.7, durum: 0.7, rye: 0.6, t400: 0.4, t500: 0.6, corn: 0.45 },
     most: { rye: 40, whole: 50, spelt_whole: 50, durum: 30, manitoba: 70, corn: 25, tip2: 60, rye_whole: 30, buckwheat: 20 }, whole: true },
-  focaccia: { w: 300, pref: { tip1: 0.9, tip2: 0.6, buckwheat: 0.15, tip00: 1, tip0: 1, manitoba: 0.75, t550: 0.85, durum: 0.8, t850: 0.7, t400: 0.6, whole: 0.55, spelt: 0.5, spelt_whole: 0.4, t1100: 0.5, corn: 0.35 },
+  focaccia: { w: 300, pref: { tip1: 0.9, tip2: 0.6, buckwheat: 0.15, tip00: 1, tip0: 1, manitoba: 0.75, t550: 0.85, durum: 0.8, t850: 0.7, t400: 0.6, t500: 0.7, whole: 0.55, spelt: 0.5, spelt_whole: 0.4, t1100: 0.5, corn: 0.35 },
     most: { durum: 30, whole: 20, spelt_whole: 20, t1100: 20, manitoba: 80, corn: 20, tip2: 40, buckwheat: 10 } },
 };
-SUIT.brioche = { w: 300, pref: { tip1: 0.7, tip2: 0.25, tip0: 1, tip00: 0.9, manitoba: 0.9, t550: 0.8, t400: 0.5, spelt: 0.5, durum: 0.3, whole: 0.3, spelt_whole: 0.3, t850: 0.4 },
+SUIT.brioche = { w: 300, pref: { tip1: 0.7, tip2: 0.25, tip0: 1, tip00: 0.9, manitoba: 0.9, t550: 0.8, t400: 0.5, t500: 0.65, spelt: 0.5, durum: 0.3, whole: 0.3, spelt_whole: 0.3, t850: 0.4 },
   most: { whole: 15, spelt_whole: 15, durum: 20, t850: 30, tip2: 15 } };
 const WHOLE = ['whole', 'spelt_whole', 'rye', 'rye_whole', 't1100'];
 const NO_GLUTEN = ['corn', 'buckwheat'];
@@ -410,6 +411,7 @@ const USE = {
   tip0: () => L('Pizza i kruh – malo jače od Tip 00', 'Pizza and bread – a bit stronger than Tip 00'),
   manitoba: () => L('Jako brašno: duga hladna dizanja, mokra tijesta; jača mješavinu', 'Strong flour: long cold rises, wet doughs; strengthens a mix'),
   t400: () => L('Kolači i meko tijesto – slabo za kruh i pizzu', 'Cakes and soft dough – weak for bread and pizza'),
+  t500: () => L('Bijeli kruh, peciva i dizana tijesta – između glatkog i oštrog', 'White bread, rolls and sweet doughs – between fine and bread flour'),
   t550: () => L('Svakodnevni bijeli kruh i peciva', 'Everyday white bread and rolls'),
   t850: () => L('Polubijeli kruh – više okusa', 'Light brown bread – more flavour'),
   t1100: () => L('Tamni kruh, puno okusa – slabiji gluten', 'Dark bread, lots of flavour – weaker gluten'),
@@ -425,7 +427,6 @@ const USE = {
   corn: () => L('Okus, žuta boja i hrskavost – bez glutena, do 25 %', 'Taste, a yellow colour and crunch – no gluten, up to 25 %'),
 };
 export function flourTable(have = []) {
-  const head = [L('Brašno', 'Flour'), L('Snaga W', 'Strength W'), L('Bjelan­čevine', 'Protein'), L('Vlakna', 'Fibre'), L('Minerali', 'Minerals'), L('Voda prema Tip 00', 'Water vs Tip 00'), L('Najviše vode', 'Most water'), L('Izdrži dizanja', 'Holds a rise'), L('Za što', 'What for')];
   const n1 = (v) => v.toLocaleString(L('hr', 'en'), { maximumFractionDigits: 2 });
   // proteins and gluten, in a few words
   const ABOUT = [
@@ -441,24 +442,56 @@ export function flourTable(have = []) {
       'Fibre comes mostly from the bran: you stay full longer and digest better – white ~2–3 g, wholemeal 9–11 g per 100 g. Minerals (ash) tell how much of the grain is left in the flour; the label is named after it: T-550 = 0.55 % ash.')],
     [L('Bez glutena', 'Gluten-free'), L('Za celijakiju nijedna mješavina s pšenicom, pirom, ražom ili ječmom nije sigurna – ni kad je kukuruznog puno.', 'For coeliac disease no mix with wheat, spelt, rye or barley is safe – not even with lots of corn.')],
   ];
-  const dlg = h('dialog', { class: 'sheet kh-dlg dg-tdlg', 'aria-label': L('Tablica brašna', 'Flour table') },
-    h('div', { class: 'sheet-head' }, h('h2', {}, L('Tablica brašna', 'Flour table')),
+  const GROUPS = [
+    [L('Talijanska (Tip)', 'Italian (Tipo)'), ['tip00', 'tip0', 'tip1', 'tip2', 'manitoba']],
+    [L('Domaće oznake (T-)', 'Croatian labels (T-)'), ['t400', 't500', 't550', 't850', 't1100']],
+    [L('Integralno i raž', 'Wholemeal and rye'), ['whole', 'rye', 'rye_whole']],
+    [L('Pir i durum', 'Spelt and durum'), ['spelt', 'spelt_whole', 'durum']],
+    [L('Bez glutena – samo kao dodatak', 'No gluten – only as an extra'), ['corn', 'buckwheat']],
+  ];
+  const listed = new Set(GROUPS.flatMap((g) => g[1]));
+  const rest = FLOURS.filter((f) => !listed.has(f.id)).map((f) => f.id);
+  if (rest.length) GROUPS.push([L('Ostalo', 'Other'), rest]);
+  const water = (f) => (f.abs > 0 ? `+${f.abs} %` : f.abs < 0 ? `−${-f.abs} %` : L('isto', 'same'));
+  const stat = (label, value) => h('div', { class: 'dg-fstat' }, h('small', {}, label), h('b', {}, value));
+  const card = (f) => h('article', { class: `dg-fcard${have.includes(f.id) ? ' is-have' : ''}`, 'data-id': f.id },
+    h('div', { class: 'dg-fhead' }, h('i', { class: 'dg-fdot', style: `background:${f.c}` }), h('h3', {}, f.name()),
+      have.includes(f.id) ? h('span', { class: 'dg-fhave' }, L('imaš', 'you have')) : ''),
+    h('p', { class: 'dg-fuse' }, USE[f.id]?.() ?? ''),
+    // the strength as a bar: 0–400
+    h('div', { class: 'dg-fw' }, h('span', {}, L('Snaga W', 'Strength W')),
+      h('span', { class: 'dg-fwbar' }, h('i', { style: `width:${Math.min(100, (f.w / 400) * 100)}%` })),
+      h('b', {}, f.w ? String(f.w) : L('0 · bez glutena', '0 · no gluten'))),
+    h('div', { class: 'dg-fstats' },
+      stat(L('Bjelančevine', 'Protein'), `${n1(f.prot)} %`),
+      stat(L('Vlakna', 'Fibre'), `${n1(f.fib)} g`),
+      stat(L('Minerali', 'Minerals'), `${n1(f.ash)} %`),
+      stat(L('Voda vs Tip 00', 'Water vs Tip 00'), water(f)),
+      stat(L('Najviše vode', 'Most water'), `${f.max} %`),
+      stat(L('Izdrži dizanje', 'Holds a rise'), `~${f.tol} h`)));
+  const list = h('div', { class: 'dg-flist' });
+  let mine = false;
+  const paintList = () => {
+    list.replaceChildren(...GROUPS.map(([t, ids]) => {
+      const fs = ids.map((id) => FL[id]).filter((f) => f && (!mine || have.includes(f.id)));
+      return fs.length ? h('section', { class: 'dg-fgroup' }, h('h3', { class: 'dg-fgtitle' }, t), h('div', { class: 'dg-fgrid' }, ...fs.map(card))) : '';
+    }));
+    [...seg.children].forEach((x, k) => x.setAttribute('aria-checked', String(k === (mine ? 1 : 0))));
+  };
+  const seg = h('div', { class: 'pd-seg dg-fseg', role: 'radiogroup', 'aria-label': L('Prikaži', 'Show') },
+    h('button', { type: 'button', role: 'radio', onclick: () => { mine = false; paintList(); } }, L(`Sva (${FLOURS.length})`, `All (${FLOURS.length})`)),
+    have.length ? h('button', { type: 'button', role: 'radio', onclick: () => { mine = true; paintList(); } }, L(`Moja (${have.length})`, `Mine (${have.length})`)) : '');
+  paintList();
+  const dlg = h('dialog', { class: 'sheet kh-dlg dg-tdlg', 'aria-label': L('Vodič kroz brašna', 'Flour guide') },
+    h('div', { class: 'sheet-head' }, h('h2', {}, L('Vodič kroz brašna', 'Flour guide')),
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': L('Zatvori', 'Close'), onclick: () => dlg.close() }, icon('close'))),
     h('div', { class: 'sheet-body' },
-      h('p', { class: 'dg-hint' }, L('W je snaga glutena: oko 160 meko brašno, 260 za pizzu, 360 jako. „Izdrži dizanja” = koliko sati dizanja pri 24 °C podnese prije nego se umori (hladnjak se računa ~6× sporije). Podebljana su brašna koja imaš.',
-        'W is the gluten’s strength: about 160 soft, 260 for pizza, 360 strong. "Holds a rise" = how many hours of rising at 24 °C it takes before it tires (the fridge counts ~6× slower). The flours you have are in bold.')),
-      h('div', { class: 'dg-tscroll' }, h('table', { class: 'dg-table' },
-        h('thead', {}, h('tr', {}, ...head.map((t) => h('th', { scope: 'col' }, t)))),
-        h('tbody', {}, ...FLOURS.map((f) => h('tr', { class: have.includes(f.id) ? 'is-have' : '' },
-          h('th', { scope: 'row' }, h('i', { class: 'dg-fdot', style: `background:${f.c}` }), f.name()),
-          h('td', {}, f.w ? String(f.w) : L('0 (bez glutena)', '0 (no gluten)')),
-          h('td', {}, `${n1(f.prot)} %`), h('td', {}, `${n1(f.fib)} g`), h('td', {}, `${n1(f.ash)} %`),
-          h('td', {}, f.abs > 0 ? `+${f.abs} %` : f.abs < 0 ? `−${-f.abs} %` : '0'),
-          h('td', {}, `${f.max} %`),
-          h('td', {}, `~${f.tol} h`),
-          h('td', { class: 'dg-tuse' }, USE[f.id]?.() ?? '')))))),
-      h('small', { class: 'dg-hint' }, L('Bjelančevine, vlakna i minerali su približni, na 100 g brašna – svaki mlin je malo drukčiji; točno piše na pakiranju.', 'Protein, fibre and minerals are approximate, per 100 g of flour – every mill differs a little; the packet has the exact values.')),
-      h('div', { class: 'dg-about' }, ...ABOUT.map(([t, x]) => h('section', {}, h('h3', {}, t), h('p', {}, x))))));
+      seg,
+      h('details', { class: 'dg-fexplain' }, h('summary', {}, L('Što znače brojevi?', 'What do the numbers mean?')),
+        h('p', { class: 'dg-hint' }, L('W je snaga glutena: oko 160 meko brašno, 260 za pizzu, 360 jako. „Izdrži dizanje” = koliko sati dizanja pri 24 °C podnese prije nego se umori (hladnjak se računa ~6× sporije). „Voda vs Tip 00” = koliko više ili manje vode upija. Bjelančevine, vlakna i minerali su približni, na 100 g – točno piše na pakiranju.',
+          'W is the gluten’s strength: about 160 soft, 260 for pizza, 360 strong. "Holds a rise" = how many hours of rising at 24 °C it takes before it tires (the fridge counts ~6× slower). "Water vs Tip 00" = how much more or less water it takes. Protein, fibre and minerals are approximate, per 100 g – the packet has the exact values.')),
+        h('div', { class: 'dg-about' }, ...ABOUT.map(([t, x]) => h('section', {}, h('h3', {}, t), h('p', {}, x))))),
+      list));
   dlg.addEventListener('close', () => dlg.remove());
   document.body.append(dlg);
   dlg.showModal();
@@ -989,7 +1022,7 @@ export function doughPanel() {
       h('button', { type: 'button', class: 'dg-hchip dg-allfl', 'aria-expanded': String(allFlours), onclick: () => { allFlours = !allFlours; paintFlours(false); } },
         allFlours ? L('Manje', 'Fewer') : L(`+ Druga brašna (${FLOURS.length - have.length})`, `+ Other flours (${FLOURS.length - have.length})`))),
       h('p', { class: 'dg-hint dg-tblline' }, L('Ne znaš koje je koje? ', 'Not sure which is which? '),
-        h('button', { type: 'button', class: 'dg-link dg-tbllink', onclick: () => flourTable(have) }, L('Tablica brašna', 'The flour table'))));
+        h('button', { type: 'button', class: 'dg-link dg-tbllink', onclick: () => flourTable(have) }, L('Vodič kroz brašna', 'The flour guide'))));
     mixLine.replaceChildren(h('span', {}, L('Mješavina: ', 'Mix: '), h('b', {}, s.blend.map((b) => `${FL[b.id].name()} ${pc(b.pct)} %`).join(' + '))), ' · ',
       s.mixManual ? h('span', {}, L('postavljena ručno · ', 'set by hand · '), h('button', { type: 'button', class: 'dg-link', onclick: () => { delete s.mixManual; autoMix(); paintFlours(); update(); save(); } }, L('vrati na automatsku', 'back to automatic')))
         : h('span', {}, L('odabrana za ovo tijesto', 'chosen for this dough')));

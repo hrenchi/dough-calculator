@@ -682,15 +682,20 @@ async function check(name, fn) {
     return (r.v === 2500 && r.max >= 2500) || `klizač ${r.v} (do ${r.max}), a iznos 2500`;
   });
 
-  await check('mješavina: tablica uz brašna (sve vrste), „Kakvo tijesto želiš?” i „Udjeli ručno” odvojeno', async () => {
+  await check('mješavina: vodič kroz brašna (sve vrste, kartice čitljive na mobitelu), „Kakvo tijesto želiš?” i „Udjeli ručno” odvojeno', async () => {
     await page.click('.dg-tab[data-to="recipe"]'); await page.click('.dg-kinds button >> nth=1'); await page.waitForTimeout(150);
     await page.click('.dg-tbllink'); await page.waitForSelector('.dg-tdlg');
-    const rows = await page.$$eval('.dg-tdlg tbody tr th', (x) => x.map((e) => e.textContent).join('|'));
+    const rows = await page.$$eval('.dg-tdlg .dg-fcard h3', (x) => x.map((e) => e.textContent).join('|'));
     // the rows must really show, not be squeezed to nothing by the sheet's column
-    const shown = await page.evaluate(() => { const sc = document.querySelector('.dg-tdlg .dg-tscroll'); const t = sc.querySelector('table'); return sc.getBoundingClientRect().height >= t.getBoundingClientRect().height - 2 && sc.getBoundingClientRect().height > 400; });
+    // every card fits the screen's width (no sideways scrolling), the first ones show, and "Mine" lists only the ticked flours
+    const shown = await page.evaluate(() => { const b = document.querySelector('.dg-tdlg .sheet-body'); const cards = [...document.querySelectorAll('.dg-tdlg .dg-fcard')];
+      return cards.length === 18 && b.scrollWidth <= b.clientWidth + 1 && cards.every((c) => c.getBoundingClientRect().right <= innerWidth) && cards[0].getBoundingClientRect().height > 100 && cards[0].getBoundingClientRect().top < innerHeight; });
+    const mineBtn = await page.$('.dg-fseg button:nth-child(2)'); let mine = -1;
+    if (mineBtn) { await mineBtn.click(); mine = await page.$$eval('.dg-tdlg .dg-fcard', (x) => x.filter((c) => !c.classList.contains('is-have')).length); }
     await page.keyboard.press('Escape'); await page.waitForTimeout(100);
-    if (!shown) return 'tablica brašna stisnuta (ne vide se redovi)';
-    for (const name of ['Tip 1', 'Tip 2', 'Raženo integralno|Wholemeal rye', 'Heljdino|Buckwheat']) if (!new RegExp(name).test(rows)) return 'tablica bez: ' + name;
+    if (!shown) return 'vodič kroz brašna: kartice se ne vide ili su šire od ekrana';
+    if (mine !== 0) return '„Moja” prikazuje i druga brašna: ' + mine;
+    for (const name of ['T-500', 'Tip 1', 'Tip 2', 'Raženo integralno|Wholemeal rye', 'Heljdino|Buckwheat']) if (!new RegExp(name).test(rows)) return 'tablica bez: ' + name;
     await page.click('.dg-goalbtn'); await page.waitForTimeout(150);
     const goalOpen = await page.evaluate(() => !document.querySelector('.dg-suggbox').hidden && document.querySelector('.dg-mixbox').hidden && document.querySelectorAll('.dg-goal').length >= 3);
     await page.click('.dg-mixbtn'); await page.waitForTimeout(150);

@@ -353,15 +353,6 @@ html { touch-action: manipulation; }
 .dg-tblbtn { display: inline-flex; align-items: center; gap: 6px; }
 .dg-tblbtn .icon { width: 16px; height: 16px; }
 .dg-tdlg { max-width: 1180px; }
-.dg-tscroll { overflow-x: auto; margin: 10px -4px 0; -webkit-overflow-scrolling: touch; }
-.dg-table { border-collapse: collapse; width: 100%; min-width: 820px; font-size: 14px; }
-.dg-table th, .dg-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; font-variant-numeric: tabular-nums; }
-.dg-table thead th { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
-.dg-table tbody th { font-weight: 500; white-space: nowrap; }
-.dg-table tbody th, .dg-table thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); }
-.dg-table tbody th .dg-fdot { margin-right: 8px; }
-.dg-table tr.is-have th, .dg-table tr.is-have td { font-weight: 700; }
-.dg-table .dg-tuse { color: var(--muted); min-width: 280px; font-weight: 400 !important; }
 .dg-about { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 14px; }
 .dg-about section { padding: 12px 14px; border-radius: 14px; background: var(--panel); }
 .dg-about h3 { margin: 0 0 4px; font-size: 15px; }
@@ -819,3 +810,34 @@ dialog.tour::backdrop { background: transparent; }
 .tour-btn.is-main { background: var(--crust); border-color: var(--crust); color: var(--crust-ink); min-width: 96px; }
 .tour-btn[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .tour-hole, .tour-card { transition: none; animation: none; } }
+
+/* ---- the flour guide: a card per flour, in groups */
+.dg-tdlg { max-width: 980px; }
+.dg-fseg { margin: 4px 0 6px; }
+.dg-fexplain { margin: 2px 0 6px; border-radius: var(--r-row); background: var(--panel); padding: 0 14px; }
+.dg-fexplain summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; list-style-position: inside; }
+.dg-fexplain summary { list-style: none; justify-content: space-between; }
+.dg-fexplain summary::-webkit-details-marker { display: none; }
+.dg-fexplain summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin: -4px 4px 0 12px; transition: transform .2s; }
+.dg-fexplain[open] summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.dg-fexplain[open] { padding-bottom: 12px; }
+.dg-fexplain .dg-about { margin-top: 8px; }
+.dg-fexplain .dg-about section { background: var(--card); }
+.dg-flist { display: flex; flex-direction: column; gap: 18px; margin-top: 6px; }
+.dg-fgtitle { margin: 0 0 8px; font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.dg-fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.dg-fcard { background: var(--panel); border: 1px solid transparent; border-radius: 16px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+.dg-fcard.is-have { border-color: color-mix(in srgb, var(--crust) 55%, transparent); }
+.dg-fhead { display: flex; align-items: center; gap: 10px; }
+.dg-fhead h3 { margin: 0; flex: 1; min-width: 0; font-size: 16.5px; line-height: 1.25; }
+.dg-fhead .dg-fdot { width: 16px; height: 16px; }
+.dg-fhave { flex: none; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--crust) 18%, transparent); color: var(--crust-text, var(--crust)); }
+.dg-fuse { margin: 0; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.dg-fw { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.dg-fw b { color: var(--text); font-size: 14px; font-variant-numeric: tabular-nums; }
+.dg-fwbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.dg-fwbar i { display: block; height: 100%; border-radius: 3px; background: var(--crust); }
+.dg-fstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.dg-fstat { background: var(--card); border-radius: 10px; padding: 6px 8px; min-width: 0; }
+.dg-fstat small { display: block; font-size: 11px; line-height: 1.2; color: var(--muted); overflow-wrap: anywhere; }
+.dg-fstat b { display: block; margin-top: 2px; font-size: 15px; font-variant-numeric: tabular-nums; }
