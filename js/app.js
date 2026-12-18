@@ -8,12 +8,12 @@ import { doughPanel } from './dough.js';
 import { timersButton } from './timers.js';
 
 const BUGS_URL = 'https://github.com/hrenchi/dough-calculator/issues/new/choose';
-export const VERSION = '1.4.4';
+export const VERSION = '1.5.0';
 
 // ---- colours: the device's light or dark setting (the browser bar follows it)
 const meta = document.querySelector('meta[name="theme-color"]');
 const lightMq = matchMedia('(prefers-color-scheme: light)');
-const paintBar = () => meta?.setAttribute('content', lightMq.matches ? '#F6EFE0' : '#1B2220');
+const paintBar = () => meta?.setAttribute('content', lightMq.matches ? '#F4EFE8' : '#141110');
 paintBar();
 lightMq.addEventListener?.('change', paintBar);
 

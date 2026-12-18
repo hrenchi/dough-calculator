@@ -16,10 +16,13 @@ let audio = null;
 
 const save = () => { writeJson(KEY, list); listeners.forEach((fn) => { try { fn(); } catch { /* next */ } }); run(); };
 export const leftMs = (t, now = Date.now()) => (t.end ? Math.max(0, t.end - now) : t.left ?? t.total);
+// "4:05", "1:06:40", and over a day "1 d 1:29:14" (not "25:29:14")
 export const fmt = (ms) => {
   const s = Math.ceil(ms / 1000);
-  const hh = Math.floor(s / 3600); const mm = Math.floor((s % 3600) / 60); const ss = s % 60;
-  return hh ? `${hh}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${mm}:${String(ss).padStart(2, '0')}`;
+  const d = Math.floor(s / 86400); const hh = Math.floor((s % 86400) / 3600); const mm = Math.floor((s % 3600) / 60); const ss = s % 60;
+  const two = (v) => String(v).padStart(2, '0');
+  if (d) return `${d} ${L('d', 'd')} ${hh}:${two(mm)}:${two(ss)}`;
+  return hh ? `${hh}:${two(mm)}:${two(ss)}` : `${mm}:${two(ss)}`;
 };
 const running = () => list.filter((t) => t.end && !t.done);
 
@@ -150,15 +153,15 @@ export function openTimers() {
         const main = t.done
           ? h('button', { class: 'tm-ringbtn', type: 'button', disabled: t.quiet, 'aria-label': L('Utišaj', 'Silence'), onclick: () => { t.quiet = true; save(); } }, ringEl(), icon('bell'))
           : h('button', { class: 'tm-ringbtn', type: 'button', 'aria-label': t.end ? L(`Pauziraj ${t.name}`, `Pause ${t.name}`) : L(`Nastavi ${t.name}`, `Resume ${t.name}`), onclick: () => pauseTimer(t.id) }, ringEl(), icon(t.end ? 'pause' : 'play'));
-        return h('div', { class: `tm-row${t.done ? ' is-done' : ''}${paused ? ' is-paused' : ''}`, 'data-id': t.id },
+        return h('div', { class: `tm-row${t.done ? ' is-done' : ''}${t.done && t.quiet ? ' is-quiet' : ''}${paused ? ' is-paused' : ''}`, 'data-id': t.id },
           main,
           h('div', { class: 'tm-info' },
             h('span', { class: 'tm-rname' }, t.name),
             h('span', { class: 'tm-left' }),
             h('span', { class: 'tm-of' }, t.done ? (t.quiet ? L('gotovo', 'done') : L('zvoni – dodirni zvonce', 'ringing – tap the bell')) : paused ? L(`pauza · od ${fmt(t.total)}`, `paused · of ${fmt(t.total)}`) : L(`od ${fmt(t.total)}`, `of ${fmt(t.total)}`))),
           h('div', { class: 'tm-acts' },
-            t.done ? null : h('button', { class: 'tm-pill', type: 'button', onclick: () => addTime(t.id, 60_000) }, '+1'),
-            t.done ? null : h('button', { class: 'tm-pill', type: 'button', onclick: () => addTime(t.id, 5 * 60_000) }, '+5'),
+            t.done ? null : h('button', { class: 'tm-pill', type: 'button', onclick: () => addTime(t.id, 60_000) }, '+1 min'),
+            t.done ? null : h('button', { class: 'tm-pill', type: 'button', onclick: () => addTime(t.id, 5 * 60_000) }, '+5 min'),
             h('button', { class: 'tm-pill tm-del', type: 'button', 'aria-label': L(`Ukloni ${t.name}`, `Remove ${t.name}`), onclick: () => removeTimer(t.id) }, icon(t.done ? 'check' : 'trash'))));
       }));
     }

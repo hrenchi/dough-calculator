@@ -495,6 +495,29 @@ async function check(name, fn) {
     return (a.href === 'https://github.com/hrenchi/dough-calculator/issues/new/choose' && a.target === '_blank' && /noopener/.test(a.rel)) || `${a.href} ${a.target} ${a.rel}`;
   }));
 
+  await check('timeri na uskom mobitelu (320 px): ništa se ne reže ni ne preklapa', async () => {
+    const c2 = await browser.newContext({ viewport: { width: 320, height: 760 } });
+    const p3 = await c2.newPage();
+    await p3.addInitScript(() => { if (!sessionStorage.x) { const now = Date.now(); localStorage.setItem('dc_timers', JSON.stringify([
+      { id: 'a', name: 'Kruh: Oblikovanje i drugo dizanje', total: 26 * 3600e3, end: now + 25.5 * 3600e3, done: false },
+      { id: 'b', name: 'Focaccia: Dizanje i preklapanje', total: 5400e3, end: null, left: 4000e3, done: false },
+    ])); sessionStorage.x = 1; } });
+    await p3.goto(base + '?nosw'); await p3.waitForSelector('.dg-hero');
+    await p3.click('.dc-tmbtn'); await p3.waitForTimeout(500);
+    const r = await p3.evaluate(() => [...document.querySelectorAll('.tm-row')].map((row) => {
+      const a = row.getBoundingClientRect(); const out = [];
+      for (const e of row.querySelectorAll('*')) { const x = e.getBoundingClientRect(); if (x.width && (x.right > a.right + 1 || x.left < a.left - 1)) out.push('izlazi: ' + e.className); }
+      const left = row.querySelector('.tm-left'); if (left.scrollWidth > left.clientWidth + 1) out.push('vrijeme odrezano');
+      const acts = row.querySelector('.tm-acts').getBoundingClientRect(); const info = row.querySelector('.tm-info').getBoundingClientRect();
+      if (acts.top < info.bottom - 1) out.push('gumbi preko vremena');
+      return out.join(', ');
+    }).filter(Boolean));
+    const day = await p3.textContent('.tm-row[data-id="a"] .tm-left');
+    await c2.close();
+    if (r.length) return r.join(' | ');
+    return /^1 d \d+:\d\d:\d\d$/.test(day.trim()) || 'više od dana: ' + day;
+  });
+
   await check('bez grešaka i bez zahtjeva prema vani', () => (errors.length || outside.length ? JSON.stringify({ errors, outside }) : true));
 
   await browser.close(); server.close();

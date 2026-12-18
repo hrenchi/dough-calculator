@@ -1,60 +1,61 @@
-/* Dough calculator – styles: a Paris boulangerie (cream paper, navy ink, bordeaux and gilt;
-   in the dark, the bistro's slate board). Plain CSS, no build step. */
+/* Dough calculator – styles: modern and plain. White cards on a light dough ground, one tomato red
+   for what you tap; at night the same on a warm near-black. System fonts only (nothing is downloaded).
+   Plain CSS, no build step. */
 
 :root {
   color-scheme: dark;
-  --bg: #1B2220;         /* page: the bistro's slate board */
-  --panel: #212A27;      /* inside the cards */
-  --field: #242E2B;      /* cards, controls */
-  --line: #3F4B47;
-  --text: #F2EDE1;       /* chalk */
-  --muted: #B8BAB0;
-  --faint: #7E8681;
+  --bg: #141110;         /* page */
+  --card: #1F1B19;       /* cards */
+  --panel: #2A2522;      /* inside the cards, controls */
+  --field: #2A2522;
+  --line: #3B3430;
+  --text: #F5EFE8;
+  --muted: #B6ACA3;
+  --faint: #81776F;
 
-  --crust: #D9B56B;      /* the accent: gilt lettering */
-  --crust-ink: #1B2220;  /* text on the accent */
-  --gold: #D9B56B;       /* thin rules and ornaments */
-  --heat: #E59B6A;       /* oven, warnings */
-  --cool: #8FB8E2;       /* water, fridge */
-  --ok: #9CCB8E;
-  --bad: #E8877F;
-  --shadow: none;
+  --crust: #FF6B4A;      /* the accent: tomato */
+  --crust-ink: #1C0E09;  /* text on the accent */
+  --gold: #F2B35A;       /* stars */
+  --heat: #F2994A;       /* oven, warnings */
+  --cool: #6FB2F2;       /* water, fridge */
+  --ok: #57C785;
+  --bad: #F2685E;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03);
 
-  /* Shape: crisp, like a printed menu */
-  --r-control: 6px;
-  --r-row: 6px;
-  --r-panel: 8px;
+  --r-control: 12px;
+  --r-row: 14px;
+  --r-panel: 20px;
   --r-pill: 999px;
 
-  --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, sans-serif;
-  /* titles and numbers: a high-contrast French serif where the device has one (system fonts only, nothing is downloaded) */
-  --display: Didot, "Bodoni 72", "Bodoni MT", "Didot LT STD", "Playfair Display", "Iowan Old Style", Georgia, "Noto Serif", "Droid Serif", serif;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Noto Serif", "Droid Serif", serif;
+  --font: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  /* titles and big numbers: the system's rounded face where there is one */
+  --display: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI Variable Display", "Segoe UI", Roboto, sans-serif;
+  --serif: var(--font);
 }
 @media (prefers-color-scheme: light) {
   :root {
-  color-scheme: light;
-  --bg: #F6EFE0;         /* page: cream paper */
-  --panel: #FFFCF4;
-  --field: #FCF7EC;
-  --line: #DCCBA9;
-  --text: #1E2944;       /* navy ink */
-  --muted: #59607A;
-  --faint: #9A98A2;
-  --crust: #8C1C2C;      /* bordeaux */
-  --crust-ink: #FFF8EA;
-  --gold: #B08A3E;
-  --heat: #B6482A;
-  --cool: #2C4F8F;       /* bleu de France, a little softer */
-  --ok: #3D6F48;
-  --bad: #A3202E;
-  --ring-off: #EAD9B8;
-  --crust-text: #8C1C2C;
-  --ok-text: #2F5C3A;
-  --cool-text: #24437C;
-  --heat-text: #9A3A20;
-  --bad-text: #8E1B27;
-  --shadow: 0 1px 0 rgba(60, 40, 10, 0.04), 0 6px 20px rgba(60, 40, 10, 0.06);
+    color-scheme: light;
+    --bg: #F4EFE8;
+    --card: #FFFFFF;
+    --panel: #F7F3EE;
+    --field: #F7F3EE;
+    --line: #E6DED4;
+    --text: #1F1A17;
+    --muted: #675D55;
+    --faint: #9C928A;
+    --crust: #D63F22;
+    --crust-ink: #FFFFFF;
+    --gold: #E39A2B;
+    --heat: #C9661C;
+    --cool: #2875C4;
+    --ok: #23864F;
+    --bad: #C8352B;
+    --crust-text: #B8341A;
+    --ok-text: #1E7344;
+    --cool-text: #1F63A8;
+    --heat-text: #A2521A;
+    --bad-text: #A92B22;
+    --shadow: 0 1px 2px rgba(60, 40, 20, 0.05), 0 6px 20px rgba(60, 40, 20, 0.06);
   }
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -463,113 +464,6 @@ html { touch-action: manipulation; }
   .dg-card { break-inside: avoid; border: 1px solid #bbb; background: #fff !important; color: #000; }
 }
 
-/* =====================================================================
-   The boulangerie look: printed-menu cards with a double rule, small-caps
-   headings over a gilt line, an awning over the header, Didot numbers.
-   ===================================================================== */
-body { font-family: var(--font); background:
-  radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--gold) 9%, transparent) 1px, transparent 0) 0 0 / 22px 22px, var(--bg); }
-
-/* header: a striped awning with a scalloped edge, the name in the middle */
-.dc-head { flex-wrap: nowrap; padding-top: calc(28px + env(safe-area-inset-top)); background: var(--bg); border-bottom: 1px solid var(--line); box-shadow: 0 1px 0 var(--bg), 0 3px 0 var(--line); }
-.dc-head::before {
-  /* the awning: stripes 22 px wide, each ending in a scallop */
-  content: ''; position: absolute; left: 0; right: 0; top: env(safe-area-inset-top); height: 20px;
-  background: repeating-linear-gradient(90deg, var(--crust) 0 22px, var(--panel) 22px 44px);
-  -webkit-mask: linear-gradient(#000, #000) 0 0 / 100% 9px no-repeat, radial-gradient(circle 11px at 11px 9px, #000 97%, transparent 100%) 0 0 / 22px 20px repeat-x;
-  mask: linear-gradient(#000, #000) 0 0 / 100% 9px no-repeat, radial-gradient(circle 11px at 11px 9px, #000 97%, transparent 100%) 0 0 / 22px 20px repeat-x;
-  filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--text) 18%, transparent));
-}
-.dc-head h1 { font: 400 25px/1.1 var(--display); letter-spacing: .01em; }
-.dc-head h1 .icon { color: var(--crust-text, var(--crust)); stroke-width: 1.5; }
-.dc-hbtn { background: transparent; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--text); }
-.dc-hbtn:hover { border-color: var(--gold); }
-.dc-tmbtn.is-on { background: color-mix(in srgb, var(--crust) 14%, transparent); border-color: var(--crust); }
-
-/* the kinds: a row of shop-window labels */
-.dg-kinds { gap: 6px; }
-.dg-kind { border-radius: var(--r-panel); background: var(--field); border: 1px solid var(--line); box-shadow: none; padding: 12px 4px 10px; }
-.dg-kind .icon { stroke-width: 1.4; width: 30px; height: 30px; color: var(--crust-text, var(--crust)); }
-.dg-kind > span { font: 400 17px/1.15 var(--display); letter-spacing: .01em; }
-.dg-kind[aria-checked="true"] { background: var(--crust); color: var(--crust-ink); border-color: var(--crust); transform: none; box-shadow: inset 0 0 0 3px var(--crust), inset 0 0 0 4px color-mix(in srgb, var(--crust-ink) 55%, transparent); }
-.dg-kind[aria-checked="true"] .icon { color: inherit; }
-
-/* the total: like the price on a bakery board */
-.dg-hero { background: var(--panel); border-radius: var(--r-panel); border: 1px solid var(--line); box-shadow: inset 0 0 0 4px var(--panel), inset 0 0 0 5px color-mix(in srgb, var(--gold) 55%, transparent), var(--shadow); padding: 20px 20px 18px; text-align: center; }
-.dg-sum { justify-content: center; flex-direction: column; align-items: center; gap: 2px; }
-.dg-total { font: 400 46px/1 var(--display); letter-spacing: -.01em; }
-.dg-sum small { font: italic 15px/1.3 var(--serif); color: var(--muted); }
-.dg-bar { height: 8px; margin-top: 14px; gap: 2px; }
-
-/* the cards: printed menu cards with a double rule */
-.dg-card { background: var(--field); border-radius: var(--r-panel); border: 1px solid var(--line); box-shadow: inset 0 0 0 4px var(--field), inset 0 0 0 5px color-mix(in srgb, var(--gold) 35%, transparent), var(--shadow); padding: 18px 18px 16px; }
-.dg-card h4 { font: 400 13.5px/1.2 var(--serif); font-variant: small-caps; text-transform: lowercase; letter-spacing: .16em; color: var(--crust-text, var(--crust)); display: inline-flex; flex-direction: column; gap: 6px; }
-.dg-card h4::first-letter { text-transform: uppercase; }
-.dg-card h4::after { content: ''; width: 32px; height: 1px; background: var(--gold); }
-.dg-card h4 { font-size: 17px; }
-
-/* the amounts: menu entries */
-.dg-ings { gap: 0 18px; }
-.dg-ing { background: transparent; border-radius: 0; padding: 10px 2px; border-bottom: 1px dotted color-mix(in srgb, var(--text) 30%, transparent); }
-.dg-ingn { font: italic 14px/1.3 var(--serif); }
-.dg-ingv strong { font: 400 27px/1.1 var(--display); }
-.dg-ing.is-out { box-shadow: none; border-bottom: 2px solid var(--heat); }
-
-/* controls */
-.icon-btn { background: transparent; border: 1px solid var(--line); color: var(--text); }
-.icon-btn:hover { border-color: var(--gold); }
-.sh-fchip { background: transparent; border: 1px solid var(--line); color: var(--text); }
-.sh-fchip:hover { background: transparent; border-color: var(--gold); }
-.sh-fchip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
-.if-btn { border-radius: var(--r-pill); background: transparent; border: 1px solid var(--line); }
-.if-btn:hover { background: transparent; border-color: var(--gold); }
-.if-btn.is-primary { background: var(--crust); color: var(--crust-ink); border-color: var(--crust); letter-spacing: .02em; }
-.pd-seg button { background: transparent; border: 1px solid var(--line); }
-.pd-seg button[aria-checked="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
-.ed-input { background: var(--panel); border-radius: var(--r-control); }
-.dg-gin { font: 400 20px/1 var(--display); width: 4.4em; }
-.dg-n { font: 400 26px/1 var(--display); }
-.dg-fx { background: transparent; border: 1px solid var(--line); }
-
-/* sliders: a thin rule and a round seal */
-.dg-range::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(90deg, var(--crust) var(--p, 50%), var(--line) var(--p, 50%)); }
-.dg-range::-moz-range-track { height: 4px; }
-.dg-range::-moz-range-progress { height: 4px; }
-.dg-range::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10px; background: var(--crust); border: 4px solid var(--panel); box-shadow: 0 0 0 1px var(--crust), 0 2px 6px rgba(0, 0, 0, .2); }
-.dg-range::-moz-range-thumb { width: 18px; height: 18px; background: var(--crust); border: 4px solid var(--panel); box-shadow: 0 0 0 1px var(--crust); }
-.dg-sl.is-out .dg-range::-webkit-slider-thumb { background: var(--heat); box-shadow: 0 0 0 1px var(--heat); }
-.dg-sl-top strong, .dg-val { font-family: var(--display); font-size: 19px; font-weight: 400; }
-.dg-knob { background: var(--line); }
-.dg-toggle[aria-checked="true"] .dg-knob { background: var(--crust); }
-.dg-knob::after { background: var(--panel); }
-
-/* the flow and the method */
-.dg-mnum { background: transparent; border: 1px solid var(--gold); font: 400 15px/1 var(--display); color: var(--crust-text, var(--crust)); }
-.dg-msec.is-done .dg-mnum { background: var(--ok); border-color: var(--ok); color: var(--bg); }
-.dg-mname > :first-child { font-family: var(--serif); font-size: 16px; font-weight: 600; }
-.dg-msec { border-top-style: dotted; }
-.dg-mtick { border-radius: 4px; border-width: 1.5px; }
-.dg-warn, .dg-suggbox, .dg-have, .dg-about section { border-radius: var(--r-row); border: 1px solid var(--line); background: var(--panel); }
-.dg-goal, .dg-hchip { border-radius: var(--r-row); background: var(--panel); }
-
-/* dialogs and timers */
-dialog.sheet { border-radius: var(--r-panel); border: 1px solid var(--line); }
-.sheet-head > h2 { font: 400 24px/1.2 var(--display); }
-.tm-h { font: 400 15px/1.2 var(--serif); font-variant: small-caps; letter-spacing: .14em; text-transform: lowercase; color: var(--crust-text, var(--crust)); }
-.tm-row { border-radius: var(--r-row); }
-.tm-left { font-family: var(--display); font-weight: 400; }
-
-.dc-foot { font: italic 13px/1.4 var(--serif); }
-.dc-foot::before { content: '❦'; display: block; margin-bottom: 6px; color: var(--gold); font-style: normal; font-size: 18px; }
-@media (max-width: 460px) {
-  .dc-head h1 { font-size: 22px; }
-  .dc-head h1 .icon { display: none; }
-}
-@media (max-width: 400px) {
-  .dc-head h1 { font-size: 20px; }
-  .dg-kind > span { font-size: 15px; }
-}
-
 /* ---- the three tabs (Recipe · Weigh · Bake), a bar at the bottom of the screen.
    On screen only the open tab's parts show; printing shows the whole recipe. */
 @media screen {
@@ -709,3 +603,149 @@ dialog.sheet { border-radius: var(--r-panel); border: 1px solid var(--line); }
 .dc-bug { display: inline-block; margin-top: 8px; padding: 6px 14px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--crust-text, var(--crust)); font: 400 14px/1.2 var(--serif); font-style: normal; text-decoration: none; }
 .dc-bug:hover { border-color: var(--gold); }
 .dc-foot { display: flex; flex-direction: column; align-items: center; }
+
+/* =====================================================================
+   The look: flat white cards, clear type, big friendly controls.
+   ===================================================================== */
+body { background: var(--bg); font-family: var(--font); }
+.dc-head { background: color-mix(in srgb, var(--bg) 86%, transparent); border-bottom: 1px solid var(--line); padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: 12px; }
+.dc-head h1 { font: 700 20px/1.15 var(--display); letter-spacing: -0.01em; }
+.dc-head h1 .icon { color: var(--crust-text, var(--crust)); width: 24px; height: 24px; }
+.dc-hbtn { background: var(--card); border: 1px solid var(--line); color: var(--text); min-height: 40px; min-width: 40px; border-radius: var(--r-pill); }
+.dc-tmbtn.is-on { background: color-mix(in srgb, var(--crust) 14%, var(--card)); border-color: var(--crust); color: var(--crust-text, var(--crust)); }
+
+/* the kinds */
+.dg-kinds { gap: 8px; }
+.dg-kind { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 4px 10px; box-shadow: var(--shadow); color: var(--text); }
+.dg-kind .icon { width: 28px; height: 28px; stroke-width: 1.7; color: var(--crust-text, var(--crust)); }
+.dg-kind > span { font: 600 14px/1.2 var(--font); }
+.dg-kind[aria-checked="true"] { background: var(--crust); border-color: var(--crust); color: var(--crust-ink); box-shadow: 0 6px 16px color-mix(in srgb, var(--crust) 30%, transparent); transform: none; }
+.dg-kind[aria-checked="true"] .icon { color: inherit; }
+
+/* the total */
+.dg-hero { background: var(--card); border: 0; border-radius: var(--r-panel); box-shadow: var(--shadow); padding: 18px 20px; text-align: left; }
+.dg-sum { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 4px 10px; }
+.dg-total { font: 700 44px/1 var(--display); letter-spacing: -0.02em; }
+.dg-sum small { font: 500 15px/1.3 var(--font); color: var(--muted); }
+.dg-bar { height: 10px; margin-top: 14px; gap: 3px; }
+
+/* cards and their headings */
+.dg-card { background: var(--card); border: 0; border-radius: var(--r-panel); box-shadow: var(--shadow); padding: 18px; gap: 14px; }
+.dg-card h4 { font: 700 18px/1.2 var(--display); letter-spacing: -0.01em; font-variant: normal; text-transform: none; color: var(--text); display: block; }
+.dg-card h4::after, .dg-card h4::first-letter { content: none; }
+.dg-hint, .dg-info { font-size: 13px; }
+
+/* what to weigh */
+.dg-ings { gap: 8px; }
+.dg-ing { background: var(--panel); border: 0; border-radius: var(--r-row); padding: 12px 14px; }
+.dg-ingn { font: 500 13px/1.3 var(--font); color: var(--muted); }
+.dg-ingv strong { font: 700 26px/1.1 var(--display); letter-spacing: -0.01em; }
+.dg-ing.is-out { box-shadow: inset 0 0 0 2px var(--heat); border: 0; }
+
+/* controls */
+.icon-btn { background: var(--panel); border: 0; color: var(--text); width: 40px; height: 40px; }
+.icon-btn:hover { background: var(--line); }
+.sh-fchip, .dg-hchip { background: var(--panel); border: 1px solid transparent; color: var(--text); border-radius: var(--r-pill); }
+.sh-fchip:hover, .dg-hchip:hover { border-color: var(--line); background: var(--panel); }
+.sh-fchip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.dg-hchip[aria-pressed="true"] { background: color-mix(in srgb, var(--crust) 12%, var(--card)); border-color: var(--crust); color: var(--text); }
+.dg-allfl { border: 1px dashed var(--line) !important; background: transparent; }
+.if-btn { background: var(--panel); border: 1px solid transparent; border-radius: var(--r-pill); min-height: 44px; padding: 0 18px; font-weight: 600; }
+.if-btn:hover { background: var(--line); border-color: transparent; }
+.if-btn.is-primary { background: var(--crust); color: var(--crust-ink); border-color: var(--crust); }
+.if-btn.is-primary:hover { background: var(--crust); filter: brightness(1.06); }
+.pd-seg { gap: 6px; }
+.pd-seg button { background: var(--panel); border: 1px solid transparent; border-radius: var(--r-pill); min-height: 40px; font-weight: 600; }
+.pd-seg button[aria-checked="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.ed-input { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-control); color: var(--text); }
+.ed-input:focus { outline: 2px solid var(--crust); outline-offset: -1px; }
+.dg-gin { font: 700 20px/1 var(--display); width: 4.6em; }
+.dg-n { font: 700 24px/1 var(--display); }
+.dg-fx { background: var(--panel); border: 0; }
+.dg-link { color: var(--crust-text, var(--crust)); }
+:focus-visible { outline: 2px solid var(--crust); outline-offset: 2px; }
+
+/* sliders: a firm track, a big thumb */
+.dg-range { height: 32px; }
+.dg-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--crust) var(--p, 50%), var(--line) var(--p, 50%)); }
+.dg-range::-moz-range-track { height: 6px; border-radius: 99px; background: var(--line); }
+.dg-range::-moz-range-progress { height: 6px; border-radius: 99px; background: var(--crust); }
+.dg-range::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -10px; background: #fff; border: 3px solid var(--crust); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.dg-range::-moz-range-thumb { width: 20px; height: 20px; background: #fff; border: 3px solid var(--crust); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.dg-sl.is-out .dg-range::-webkit-slider-thumb { border-color: var(--heat); background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.dg-sl-top strong, .dg-val { font: 700 18px/1.2 var(--display); }
+.dg-knob { background: var(--line); }
+.dg-knob::after { background: #fff; }
+.dg-toggle[aria-checked="true"] .dg-knob { background: var(--crust); }
+
+/* when */
+.dg-whensum { background: var(--panel); border: 0; border-radius: var(--r-row); padding: 12px 14px; }
+.dg-morebtn { font: 700 18px/1.2 var(--display); font-variant: normal; text-transform: none; letter-spacing: -0.01em; color: var(--text); }
+.dg-byhand strong { font: 700 16px/1.2 var(--font); }
+.dg-lastbake { background: var(--panel); border: 0; border-radius: var(--r-row); font-style: normal; }
+
+/* the method */
+.dg-mnum { background: var(--panel); border: 0; font: 700 14px/1 var(--font); color: var(--text); }
+.dg-msec { border-top: 1px solid var(--line); }
+.dg-mname > :first-child { font: 700 16px/1.25 var(--font); }
+.dg-mtick { border-radius: 7px; border: 2px solid var(--faint); }
+.dg-mline[aria-checked="true"] .dg-mtick { background: var(--ok); border-color: var(--ok); color: #fff; }
+.dg-msec.is-done .dg-mnum { background: var(--ok); color: #fff; }
+.dg-mend .dg-mnum { background: var(--ok); color: #fff; }
+.dg-warn, .dg-suggbox, .dg-have, .dg-about section { background: var(--panel); border: 0; border-radius: var(--r-row); }
+.dg-check.is-ok .dg-checkhead { background: color-mix(in srgb, var(--ok) 10%, var(--panel)); }
+.dg-goal { background: var(--card); border-radius: var(--r-row); }
+.dg-awake { font-style: normal; }
+
+/* the tab bar: the open one in a soft pill */
+.dg-tabs { background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); box-shadow: 0 -6px 24px rgba(40, 25, 10, 0.08); padding-top: 6px; }
+.dg-tab { font: 600 12.5px/1.1 var(--font); gap: 4px; color: var(--muted); }
+.dg-tab .icon { position: relative; z-index: 1; width: 24px; height: 24px; stroke-width: 1.8; }
+.dg-tab::after { content: ''; position: absolute; top: 4px; left: 50%; width: 60px; height: 32px; margin-left: -30px; border-radius: 16px; background: transparent; transition: background .2s; }
+.dg-tab[aria-selected="true"] { color: var(--crust-text, var(--crust)); }
+.dg-tab[aria-selected="true"]::after { background: color-mix(in srgb, var(--crust) 14%, transparent); }
+.dg-tab[aria-selected="true"]::before { content: none; }
+.dg-next { border: 0; background: var(--text); color: var(--bg); font: 600 16px/1.1 var(--font); min-height: 48px; padding: 0 22px; }
+.dg-next:hover { background: var(--text); filter: brightness(1.1); }
+
+/* dialogs and timers */
+dialog.sheet { background: var(--card); border: 0; border-radius: 24px; }
+.sheet-head { background: var(--card); }
+.sheet-head > h2 { font: 700 22px/1.2 var(--display); }
+.tm-h { font: 600 14px/1.2 var(--font); font-variant: normal; text-transform: none; letter-spacing: 0; color: var(--muted); }
+/* a timer: the ring and its name and time, the buttons under them (two rows, so nothing is squeezed on a phone) */
+.tm-row { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ring info" "acts acts"; gap: 10px 14px; padding: 14px; border-radius: 18px; background: var(--panel); }
+.tm-ringbtn { grid-area: ring; width: 60px; height: 60px; }
+.tm-info { grid-area: info; align-self: center; gap: 2px; }
+.tm-rname { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font: 600 14.5px/1.3 var(--font); color: var(--muted); }
+.tm-left { font: 700 clamp(28px, 8vw, 34px)/1.05 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -0.01em; }
+.tm-of { white-space: normal; font-size: 13px; }
+.tm-acts { grid-area: acts; display: flex; justify-content: flex-end; gap: 8px; }
+.tm-pill { height: 40px; min-width: 0; padding: 0 14px; border-radius: var(--r-pill); background: var(--card); font: 600 14px/1 var(--font); }
+.tm-del { margin-left: auto; color: var(--muted); }
+.tm-row.is-done { background: color-mix(in srgb, var(--crust) 12%, var(--panel)); }
+.tm-ring-fg { stroke: var(--crust); }
+
+/* footer */
+.dc-foot { font: 400 13px/1.4 var(--font); }
+.dc-foot::before { content: none; }
+.dc-bug { font: 600 14px/1.2 var(--font); background: var(--card); border-color: var(--line); color: var(--crust-text, var(--crust)); }
+
+/* small phones */
+@media (max-width: 460px) {
+  .dc-head h1 .icon { display: none; }
+}
+@media (max-width: 380px) {
+  .dc-head h1 { font-size: 18px; }
+  .dg-kind > span { font-size: 13px; }
+  .dg-total { font-size: 38px; }
+}
+@media print {
+  .dg-card, .dg-hero { box-shadow: none !important; }
+  .dg-ing { background: none !important; padding: 6px 0; }
+}
+/* a timer ringing: its row pulses with a red edge (a quiet, finished one stays still) */
+.tm-row.is-done { animation: tm-pulse 1s ease-in-out infinite alternate; }
+.tm-row.is-done.is-quiet { animation: none; background: var(--panel); opacity: .8; }
+@keyframes tm-pulse { from { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--crust) 30%, transparent); } to { box-shadow: inset 0 0 0 3px var(--crust); } }
+@media (prefers-reduced-motion: reduce) { .tm-row.is-done { animation: none; box-shadow: inset 0 0 0 3px var(--crust); } }
