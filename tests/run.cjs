@@ -205,7 +205,7 @@ async function check(name, fn) {
     const method = await page.textContent('.dg-methodcard');
     if (!/kalup/.test(method) || /lijevanog željeza/.test(method)) return 'postupak još spominje lonac';
     const hint = await page.textContent('.dg-qty');
-    if (!/kalup za kruh/.test(hint)) return 'savjet: ' + hint;
+    if (!/Duljina kalupa/.test(hint) || !/Stane 500 g brašna/.test(hint)) return 'kalup: ' + hint;
     const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('dc_dough')).bread.pan);
     await page.click('.dg-pan [data-pan="pot"]'); await page.click('.dg-kinds button >> nth=0'); await page.waitForTimeout(200);
     return kept === 'tin' || 'nije zapamćeno: ' + kept;
@@ -304,6 +304,40 @@ async function check(name, fn) {
     const sum2 = await page.textContent('.dg-whensum');
     await page.click('.dg-plan [data-plan="ready"]'); await page.waitForTimeout(100);
     return sum2.includes(`Počni: ${now}`) || 'nakon „ponovno od sada”: ' + sum2;
+  });
+
+  await check('brašno iz posude: lonac, kalup, lim ili okrugli kalup za focacciju', () => page.evaluate(async () => {
+    const dg = await import('./js/dough.js');
+    const b = { by: 'pan', pan: 'pot', potSize: 3, tinSize: 30, flour: 999 };
+    const f = { by: 'pan', fpan: 'r3040', thick: 'classic', fw: 30, fl: 40, flour: 999 };
+    const got = {
+      pot3: dg.panFlour('bread', b), pot5: dg.panFlour('bread', { ...b, potSize: 5 }), tin25: dg.panFlour('bread', { ...b, pan: 'tin', tinSize: 25 }),
+      tray: dg.fromPan('bread', { ...b, pan: 'tray' }), r3040: dg.panFlour('focaccia', f), o26thin: dg.panFlour('focaccia', { ...f, fpan: 'o26', thick: 'thin' }),
+      custom: dg.panFlour('focaccia', { ...f, fpan: 'custom', fw: 20, fl: 20, thick: 'thick' }), wild: dg.panFlour('focaccia', { ...f, fpan: 'custom', fw: 999, fl: -5 }),
+    };
+    const want = { pot3: 400, pot5: 670, tin25: 350, tray: false, r3040: 500, o26thin: 170, custom: 210, wild: 250 };
+    const bad = Object.keys(want).filter((k) => got[k] !== want[k]);
+    if (bad.length) return bad.map((k) => `${k}: ${got[k]} (≠ ${want[k]})`).join(', ');
+    const n = dg.doughNumbers('bread', { ...b, potSize: 5, hyd: 72, salt: 2, oil: 0, honey: 1, seeds: 0, blend: [{ id: 'tip00', pct: 100 }], room: 3, temp: 23 });
+    return n.flour === 670 || 'tijesto iz lonca od 5 L: ' + n.flour;
+  }));
+
+  await check('posuda u stranici: lonac od 5 L, pa „Brašnu” zadrži iznos; focaccia u okruglom kalupu', async () => {
+    await page.click('.dg-tab[data-to="recipe"]');
+    await page.click('.dg-kinds button >> nth=1'); await page.waitForTimeout(150);
+    await page.click('.dg-pan [data-pan="pot"]'); await page.waitForTimeout(100);
+    await page.selectOption('.dg-potsize', '5'); await page.waitForTimeout(200);
+    const hero = await page.textContent('.dg-hero'); const fl = await page.textContent('.dg-panflour');
+    if (!/lonac od lijevanog željeza 5 L/.test(hero) || !/670 g/.test(fl)) return `lonac 5 L: ${hero} / ${fl}`;
+    await page.click('.dg-byseg [data-by="flour"]'); await page.waitForTimeout(150);
+    const val = await page.textContent('.dg-qty .dg-val');
+    await page.click('.dg-byseg [data-by="pan"]'); await page.selectOption('.dg-potsize', '3'); await page.waitForTimeout(100);
+    if (!/670 g/.test(val)) return 'ručno brašno nije preuzelo 670 g: ' + val;
+    await page.click('.dg-kinds button >> nth=2'); await page.waitForTimeout(150);
+    await page.selectOption('.dg-focpan', 'o26'); await page.waitForTimeout(200);
+    const foc = await page.textContent('.dg-panflour');
+    await page.selectOption('.dg-focpan', 'r3040'); await page.click('.dg-kinds button >> nth=0'); await page.waitForTimeout(150);
+    return /220 g/.test(foc) || 'focaccia Ø 26: ' + foc;
   });
 
   await check('kiselo tijesto: brašno i voda startera ulaze u tijesto, duže dizanje', () => page.evaluate(async () => {

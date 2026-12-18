@@ -23,11 +23,11 @@ const KINDS = {
   },
   bread: {
     name: () => L('Kruh', 'Bread'), ic: 'bread',
-    d: { by: 'flour', balls: 1, ball: 650, flour: 400, hyd: 72, salt: 2, oil: 0, honey: 1, seeds: 0, blend: [{ id: 'tip00', pct: 40 }, { id: 'manitoba', pct: 60 }], room: 2.5, cold: false, coldH: 12, temp: 23, pan: 'pot' },
+    d: { by: 'pan', balls: 1, ball: 650, flour: 400, hyd: 72, salt: 2, oil: 0, honey: 1, seeds: 0, blend: [{ id: 'tip00', pct: 40 }, { id: 'manitoba', pct: 60 }], room: 2.5, cold: false, coldH: 12, temp: 23, pan: 'pot', potSize: 3, tinSize: 30 },
   },
   focaccia: {
     name: () => L('Focaccia', 'Focaccia'), ic: 'focaccia',
-    d: { by: 'flour', balls: 1, ball: 900, flour: 500, hyd: 80, salt: 2.5, oil: 4, honey: 0, seeds: 0, blend: [{ id: 'tip00', pct: 50 }, { id: 'manitoba', pct: 50 }], room: 3, cold: false, coldH: 12, temp: 23 },
+    d: { by: 'pan', balls: 1, ball: 900, flour: 500, hyd: 80, salt: 2.5, oil: 4, honey: 0, seeds: 0, blend: [{ id: 'tip00', pct: 50 }, { id: 'manitoba', pct: 50 }], room: 3, cold: false, coldH: 12, temp: 23, fpan: 'r3040', thick: 'classic', fw: 30, fl: 40 },
   },
   // brioche rolls: an enriched dough – milk (hyd), eggs, butter and sugar (honey) instead of water and oil
   brioche: {
@@ -73,6 +73,40 @@ export const PANS = {
     big: () => L('Više od 1 kg brašna je teško oblikovati u jednu štrucu – napravi dvije.', 'Over 1 kg of flour is hard to shape into one loaf – make two.') },
 };
 const panOf = (s) => PANS[s.pan] ?? PANS.pot;
+
+// ---------------------------------------------------------------------
+// the flour from the pan you have: a cast-iron pot (litres) or a loaf tin (length) for bread;
+// a tray or a round tin (its area × how thick) for focaccia. A bread on a tray has no limit.
+// ---------------------------------------------------------------------
+export const POT_FLOUR = { 2: 270, 3: 400, 4: 530, 5: 670, 6: 800 };     // L → g of flour (one loaf with room to rise)
+export const TIN_FLOUR = { 20: 250, 25: 350, 30: 500, 35: 650 };         // cm → g (30 cm ≈ a 1 kg loaf)
+export const FOC_PANS = [
+  { id: 'r3040', w: 30, l: 40 }, { id: 'r2535', w: 25, l: 35 }, { id: 'r2030', w: 20, l: 30 },
+  { id: 'o24', d: 24 }, { id: 'o26', d: 26 }, { id: 'o28', d: 28 }, { id: 'o32', d: 32 }, { id: 'custom' },
+];
+export const THICK = { thin: 0.32, classic: 0.42, thick: 0.52 };          // g of flour per cm²
+const clampN = (v, lo, hi, d) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
+export function focPan(s) {
+  const p = FOC_PANS.find((x) => x.id === s.fpan) ?? FOC_PANS[0];
+  return p.id === 'custom' ? { id: 'custom', w: clampN(s.fw, 10, 60, 30), l: clampN(s.fl, 10, 80, 40) } : p;
+}
+export const focArea = (s) => { const p = focPan(s); return p.d ? Math.PI * (p.d / 2) ** 2 : p.w * p.l; };
+// does this dough get its flour from the pan? (bread on a tray: no)
+export const fromPan = (kind, s) => s.by === 'pan' && (kind === 'focaccia' || (kind === 'bread' && (s.pan in PANS ? s.pan : 'pot') !== 'tray'));
+export function panFlour(kind, s) {
+  if (kind === 'focaccia') return Math.round((focArea(s) * (THICK[s.thick] ?? THICK.classic)) / 10) * 10;
+  if (kind === 'bread') return (s.pan === 'tin' ? TIN_FLOUR[s.tinSize] ?? 500 : POT_FLOUR[s.potSize] ?? 400);
+  return s.flour;
+}
+// the pan in words
+export function panName(kind, s) {
+  if (kind === 'focaccia') {
+    const p = focPan(s);
+    return p.d ? L(`okrugli kalup Ø ${p.d} cm`, `round tin Ø ${p.d} cm`) : L(`lim ${p.w} × ${p.l} cm`, `tray ${p.w} × ${p.l} cm`);
+  }
+  if (s.pan === 'tin') return L(`kalup za kruh ${TIN_FLOUR[s.tinSize] ? s.tinSize : 30} cm`, `${TIN_FLOUR[s.tinSize] ? s.tinSize : 30} cm loaf tin`);
+  return L(`lonac od lijevanog željeza ${POT_FLOUR[s.potSize] ? s.potSize : 3} L`, `${POT_FLOUR[s.potSize] ? s.potSize : 3} L cast-iron pot`);
+}
 
 // ---------------------------------------------------------------------
 // the oven: top and bottom heat or a fan (20 °C less), and the most it goes to.
@@ -428,7 +462,7 @@ export function doughNumbers(kind, s) {
   const seeds = s.seeds ?? 0;
   const eggs = s.eggs ?? 0; const butter = s.butter ?? 0;
   const pct = 1 + (s.hyd + s.salt + s.oil + s.honey + y + seeds * 2 + eggs + butter) / 100;
-  const flour = s.by === 'balls' ? (s.balls * s.ball) / pct : s.flour;
+  const flour = s.by === 'balls' ? (s.balls * s.ball) / pct : fromPan(kind, s) ? panFlour(kind, s) : s.flour;
   const g = (p) => (flour * p) / 100;
   const total = flour * pct;
   // a starter: its flour and water are part of the dough's, so less of them is added
@@ -1024,6 +1058,7 @@ export function doughPanel() {
   const qtyBox = h('div', { class: 'dg-qty' });
   // ---- the check at the end: all good, or what to change
   const qtyNote = h('div', { class: 'dg-warns', 'aria-live': 'polite' });
+  const panFlourEl = h('p', { class: 'dg-panflour', 'aria-live': 'polite' });
   // the recipe's notes where they belong: the size under "How much", the amounts at their sliders
   // (and in the summary of "Adjust the dough" while it is closed); the flours and the yeast have their own
   function paintNotes() {
@@ -1070,18 +1105,56 @@ export function doughPanel() {
         : stepper('balls', L('Broj pizza', 'Number of pizzas'), 1, 16);
       qtyBox.replaceChildren(bySeg, howMany, ball);
     } else {
-      s.by = 'flour';
+      if (s.by !== 'pan') s.by = 'flour';
       const fl = slider('flour', L('Brašno', 'Flour'), 200, 1500, 10, (v) => `${gr(v)} g`,
         kind === 'bread' ? (v) => panOf(s).hint(v)
           : (v) => (v <= 350 ? L('okrugli kalup Ø 26 cm', 'round tin Ø 26 cm') : v <= 600 ? L('lim 30 × 40 cm', 'tray 30 × 40 cm') : L('veliki lim ili dva', 'a big tray or two')), null, 'g');
       sliders.push(fl);
-      // bread: what it bakes in – the size hint, the steps and the oven follow
+      // bread: what it bakes in – the size, the steps and the oven follow
       const panSeg = kind === 'bread' ? h('div', { class: 'dg-step dg-panrow' }, h('span', {}, L('Pečem u', 'Baking in')),
         h('div', { class: 'pd-seg dg-pan', role: 'radiogroup', 'aria-label': L('Pečem u', 'Baking in') }, ...Object.entries(PANS).map(([k, p]) => h('button', {
           type: 'button', role: 'radio', 'data-pan': k, 'aria-checked': String((s.pan in PANS ? s.pan : 'pot') === k),
-          onclick: () => { s.pan = k; panSeg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.pan === k))); fl.__paint(); update(); save(); },
+          onclick: () => { if (s.pan === k) return; s.pan = k; build(); save(); },
         }, p.name())))) : null;
-      qtyBox.replaceChildren(...[panSeg, fl].filter(Boolean));
+      // the flour from the pan you have, or typed in (a bread on a tray has no size to go by)
+      const canPan = kind === 'focaccia' || (s.pan in PANS ? s.pan : 'pot') !== 'tray';
+      const bySeg = canPan ? h('div', { class: 'dg-step dg-byrow' }, h('span', {}, L('Računam po', 'Work it out from')), h('div', { class: 'pd-seg dg-byseg', role: 'radiogroup', 'aria-label': L('Računam po', 'Work it out from') }, ...[
+        ['pan', kind === 'focaccia' ? L('Veličini lima', 'The tray size') : s.pan === 'tin' ? L('Veličini kalupa', 'The tin size') : L('Veličini lonca', 'The pot size')],
+        ['flour', L('Brašnu', 'The flour')]].map(([k, t]) => h('button', {
+        type: 'button', role: 'radio', 'data-by': k, 'aria-checked': String((s.by === 'pan') === (k === 'pan')),
+        onclick: () => { if ((s.by === 'pan') === (k === 'pan')) return; if (k === 'flour') s.flour = Math.round(doughNumbers(kind, s).flour / 10) * 10; s.by = k; build(); save(); },
+      }, t)))) : null;
+      const pick = (label, cls, opts, cur, set) => {
+        const sel = h('select', { class: `ed-input dg-pansel ${cls}`, 'aria-label': label }, ...opts.map(([v, t]) => h('option', { value: v, selected: String(v) === String(cur) }, t)));
+        sel.addEventListener('change', () => { set(sel.value); build(); save(); });
+        return h('label', { class: 'dg-step' }, h('span', {}, label), sel);
+      };
+      let panCtl = [];
+      if (canPan && s.by === 'pan') {
+        if (kind === 'bread' && s.pan === 'tin') {
+          panCtl = [pick(L('Duljina kalupa', 'Tin length'), 'dg-tinsize', Object.keys(TIN_FLOUR).map((c) => [c, `${c} cm${c === '30' ? ' · 1 kg' : ''}`]), TIN_FLOUR[s.tinSize] ? s.tinSize : 30, (v) => { s.tinSize = Number(v); })];
+        } else if (kind === 'bread') {
+          panCtl = [pick(L('Veličina lonca', 'Pot size'), 'dg-potsize', Object.keys(POT_FLOUR).map((l) => [l, `${l} L`]), POT_FLOUR[s.potSize] ? s.potSize : 3, (v) => { s.potSize = Number(v); })];
+        } else {
+          const p = focPan(s);
+          panCtl = [pick(L('Lim ili kalup', 'Tray or tin'), 'dg-focpan', FOC_PANS.map((x) => [x.id, x.id === 'custom' ? L('Svoja mjera…', 'My own size…') : x.d ? L(`Okrugli Ø ${x.d} cm`, `Round Ø ${x.d} cm`) : L(`Lim ${x.w} × ${x.l} cm`, `Tray ${x.w} × ${x.l} cm`)]), p.id, (v) => { s.fpan = v; })];
+          if (p.id === 'custom') {
+            const dim = (key, label, lo, hi) => {
+              const inp = h('input', { type: 'number', class: 'ed-input dg-gin dg-dim', min: lo, max: hi, step: 1, inputmode: 'numeric', value: p[key === 'fw' ? 'w' : 'l'], 'aria-label': label });
+              inp.addEventListener('change', () => { s[key] = clampN(Number(inp.value), lo, hi, p[key === 'fw' ? 'w' : 'l']); inp.value = s[key]; update(); save(); });
+              return inp;
+            };
+            panCtl.push(h('div', { class: 'dg-step dg-dims' }, h('span', {}, L('Mjera (cm)', 'Size (cm)')),
+              h('span', { class: 'dg-stepbtns' }, dim('fw', L('Širina u cm', 'Width in cm'), 10, 60), '×', dim('fl', L('Duljina u cm', 'Length in cm'), 10, 80))));
+          }
+          panCtl.push(h('div', { class: 'dg-step dg-thickrow' }, h('span', {}, L('Debljina', 'Thickness')),
+            h('div', { class: 'pd-seg', role: 'radiogroup', 'aria-label': L('Debljina', 'Thickness') }, ...[['thin', L('Tanka', 'Thin')], ['classic', L('Klasična', 'Classic')], ['thick', L('Visoka', 'Thick')]].map(([k, t]) => h('button', {
+              type: 'button', role: 'radio', 'data-thick': k, 'aria-checked': String((s.thick in THICK ? s.thick : 'classic') === k), onclick: () => { s.thick = k; build(); save(); },
+            }, t)))));
+        }
+        panCtl.push(panFlourEl);
+      }
+      qtyBox.replaceChildren(...[panSeg, bySeg, ...(canPan && s.by === 'pan' ? panCtl : [fl])].filter(Boolean));
     }
     const rich = isRich(kind);
     s.eggs ??= 0; s.butter ??= 0;
@@ -1180,9 +1253,11 @@ export function doughPanel() {
     n = doughNumbers(kind, s);
     glide(totalEl, n.total, (v) => `${gr(v)} g`);
     if (kind === 'pizza' && s.by === 'flour') s.balls = n.pieces; // as many balls as the flour makes
+    panFlourEl.replaceChildren(L('Stane ', 'It takes '), h('b', {}, `${gr(n.flour)} g`), L(' brašna – ostalo se računa iz toga.', ' of flour – everything else follows from that.'));
     totalSub.textContent = s.by === 'balls' || kind === 'pizza'
       ? L(`tijesta · ${n.pieces} × ${gr(n.piece)} g`, `of dough · ${n.pieces} × ${gr(n.piece)} g`)
-      : L(`tijesta · hidratacija ${s.hyd} %`, `of dough · hydration ${s.hyd} %`);
+      : fromPan(kind, s) ? L(`tijesta · ${panName(kind, s)} · ${s.hyd} %`, `of dough · ${panName(kind, s)} · ${s.hyd} %`)
+        : L(`tijesta · hidratacija ${s.hyd} %`, `of dough · hydration ${s.hyd} %`);
     if (isRich(kind)) totalSub.textContent = L(`tijesta · ${s.balls} peciva × ${gr(n.piece)} g`, `of dough · ${s.balls} rolls × ${gr(n.piece)} g`);
     const barOf = { ...n, flour: n.flours.reduce((a, f) => a + f.g, 0) };
     for (const [k] of BAR) segs[k].style.flexGrow = String(barOf[k] > 0 ? Math.max(barOf[k], n.total * 0.012) : 0); // the small ones still show
@@ -1479,7 +1554,7 @@ export function doughPanel() {
     const ov = { pizza: { mode, temp: String(ovenTemp(oven().max)), time: `${pizzaMinutes()} min` },
       bread: { mode, temp: String(ovenTemp(panOf(s).oven)), time: '40 min' },
       focaccia: { mode, temp: String(ovenTemp(230)), time: '25 min' } }[kind];
-    return { title, servings: kind === 'pizza' ? s.balls : '', time: dur(doughSteps(kind, s).reduce((a, q) => a + q[2], 0)), ingredients: ing, steps, notes, oven: ov, pan: kind === 'focaccia' ? L('Pleh 30 × 40 cm', 'A 30 × 40 cm tray') : kind === 'bread' ? { pot: L('Lonac od lijevanog željeza od 3 L s poklopcem', 'A 3 L cast-iron pot with a lid'), tin: L('Kalup za kruh, ~30 cm', 'A loaf tin, ~30 cm'), tray: L('Lim s papirom za pečenje', 'A tray with baking paper') }[s.pan in PANS ? s.pan : 'pot'] : '' };
+    return { title, servings: kind === 'pizza' ? s.balls : '', time: dur(doughSteps(kind, s).reduce((a, q) => a + q[2], 0)), ingredients: ing, steps, notes, oven: ov, pan: fromPan(kind, s) ? panName(kind, s).replace(/^./, (c) => c.toUpperCase()) + (kind === 'bread' && s.pan !== 'tin' ? L(' s poklopcem', ' with a lid') : '') : kind === 'focaccia' ? L('Pleh 30 × 40 cm', 'A 30 × 40 cm tray') : kind === 'bread' ? { pot: L('Lonac od lijevanog željeza od 3 L s poklopcem', 'A 3 L cast-iron pot with a lid'), tin: L('Kalup za kruh, ~30 cm', 'A loaf tin, ~30 cm'), tray: L('Lim s papirom za pečenje', 'A tray with baking paper') }[s.pan in PANS ? s.pan : 'pot'] : '' };
   }
 
   build();

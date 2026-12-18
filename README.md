@@ -11,6 +11,7 @@ Pizza, bread, focaccia and brioche rolls: say how much, tick the flours you have
 - Kvasac ili kiselo tijesto (starter): brašno i voda startera ulaze u recept, dizanje je duže · Yeast or a sourdough starter: its flour and water count in the recipe, the rise is longer
 - Pizza po broju ili iz brašna koje imaš; pećnica s ventilatorom ili bez i njezina najviša temperatura · Pizza by the number or from the flour you have; a fan oven or not, and how hot it goes
 - Kartica Pečenje: zaslon ostaje upaljen, kvačice za jedno pečenje, dnevnik s ocjenom i bilješkom · Bake tab: the screen stays on, ticks for one bake, a diary with a rating and a note
+- Brašno iz posude koju imaš: lonac od lijevanog željeza (L) ili kalup (cm) za kruh, lim ili okrugli kalup i debljina za focacciju · The flour from the pan you have: a cast-iron pot (L) or a loaf tin (cm) for bread, a tray or a round tin and the thickness for focaccia
 - Kruh u loncu od lijevanog željeza, kalupu ili na limu; **Moji recepti** – postavke spremljene pod imenom · Bread in a cast-iron pot, a loaf tin or on a tray; My recipes – settings saved under a name
 - Podijeli recept: kopiraj, pošalji ili ispiši (vaganje i postupak) · Share the recipe: copy, send or print (weighing and method)
 - Hrvatski i engleski; boje prate svijetlu ili tamnu temu uređaja · Croatian and English; the colours follow the device's light or dark setting
