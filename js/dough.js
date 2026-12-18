@@ -445,7 +445,8 @@ function stepsFor(kind, s) {
   const al = autolyse(kind, s);
   const out = al.on
     ? [['auto', L('Autoliza', 'Autolyse'), al.min, true, L('Samo brašno i voda, pokriveno', 'Just the flour and water, covered')],
-      ['mix', L('Miješenje', 'Mixing'), 12, false, L('Dodaj kvasac pa sol, kuka na brzini 1 pa 2', 'Add the yeast then the salt, hook on speed 1 then 2')]]
+      ['mix', L('Miješenje', 'Mixing'), 12, false, isSour(kind, s) ? L('Dodaj kiselo tijesto pa sol, kuka na brzini 1 pa 2', 'Add the starter then the salt, hook on speed 1 then 2')
+        : L('Dodaj kvasac pa sol, kuka na brzini 1 pa 2', 'Add the yeast then the salt, hook on speed 1 then 2')]]
     : isRich(kind) ? [['mix', L('Miješenje', 'Mixing'), 25, false, L('Bez maslaca 8 min, pa maslac u dijelovima još 10', 'Without the butter 8 min, then the butter in parts for 10 more')]]
       : [['mix', L('Miješenje', 'Mixing'), 15, false, L('Mikser s kukom, brzina 1 pa 2 – ili rukom', 'Stand mixer with the dough hook, speed 1 then 2 – or by hand')]];
   if (kind === 'pizza') {
@@ -510,8 +511,9 @@ export const RISE_SOUR = {
   bread: { room: [5, 8], coldRoom: 4, cold: [10, 16] },
   focaccia: { room: [5, 8], coldRoom: 4, cold: [10, 16] },
 };
+export const riseOf = (kind, s) => (isSour(kind, s) ? RISE_SOUR[kind] : null) ?? RISE[kind] ?? RISE.pizza;
 export function planRise(kind, s, minutes = null, fridge = !!s.cold) {
-  const r = (isSour(kind, s) ? RISE_SOUR[kind] : null) ?? RISE[kind] ?? RISE.pizza;
+  const r = riseOf(kind, s);
   const fixed = fixedMinutes(kind, s);
   const coldH = s.coldH ?? r.cold[1];
   if (minutes == null) return fridge ? { room: r.coldRoom, cold: true, coldH: r.cold[1], note: '' } : { room: r.room[1], cold: false, coldH, note: '' };
@@ -806,7 +808,7 @@ export function doughPanel() {
         h('button', { type: 'button', class: 'dg-link', onclick: () => { delete s.riseManual; applyPlan(); update(); save(); } }, L('vrati na automatski', 'back to automatic'))) : null].filter(Boolean));
     const notes = [];
     if (planNote?.note === 'short') notes.push(['warn', L(`Premalo vremena za dobro dizanje – najranije može biti gotovo ${clock(Date.now() + planNote.earliest * 60_000)}.`, `Too little time for a good rise – the earliest it can be ready is ${clock(Date.now() + planNote.earliest * 60_000)}.`)]);
-    if (planNote?.note === 'nofridge') notes.push(['tip', L(`Za hladnjak nema dovoljno vremena (treba barem ${dur((RISE[kind].coldRoom + RISE[kind].cold[0]) * 60)} dizanja) – diže se na sobnoj temperaturi.`, `Not enough time for the fridge (it needs at least ${dur((RISE[kind].coldRoom + RISE[kind].cold[0]) * 60)} of rising) – it rises at room temperature instead.`)]);
+    if (planNote?.note === 'nofridge') notes.push(['tip', L(`Za hladnjak nema dovoljno vremena (treba barem ${dur((riseOf(kind, s).coldRoom + riseOf(kind, s).cold[0]) * 60)} dizanja) – diže se na sobnoj temperaturi.`, `Not enough time for the fridge (it needs at least ${dur((riseOf(kind, s).coldRoom + riseOf(kind, s).cold[0]) * 60)} of rising) – it rises at room temperature instead.`)]);
     for (const x of checkRecipe(kind, s, have).filter((q) => q.where === 'yeast')) notes.push([x.lvl, x.text]);
     whenNote.replaceChildren(...notes.map(([k, t]) => h('p', { class: `dg-warn is-${k}` }, icon(k === 'tip' ? 'idea' : 'alert'), h('span', {}, t))));
   }
@@ -1167,7 +1169,8 @@ export function doughPanel() {
       ? L(`tijesta · ${n.pieces} × ${gr(n.piece)} g`, `of dough · ${n.pieces} × ${gr(n.piece)} g`)
       : L(`tijesta · hidratacija ${s.hyd} %`, `of dough · hydration ${s.hyd} %`);
     if (isRich(kind)) totalSub.textContent = L(`tijesta · ${s.balls} peciva × ${gr(n.piece)} g`, `of dough · ${s.balls} rolls × ${gr(n.piece)} g`);
-    for (const [k] of BAR) segs[k].style.flexGrow = String(n[k] > 0 ? Math.max(n[k], n.total * 0.012) : 0); // the small ones still show
+    const barOf = { ...n, flour: n.flours.reduce((a, f) => a + f.g, 0) };
+    for (const [k] of BAR) segs[k].style.flexGrow = String(barOf[k] > 0 ? Math.max(barOf[k], n.total * 0.012) : 0); // the small ones still show
     const put = (k, v, p, hide = false) => {
       const c = cells[k]; if (!c) return;
       c.el.hidden = hide;
@@ -1184,7 +1187,7 @@ export function doughPanel() {
     flourNotes();
     paintAuto();
     put('water', n.water, s.hyd);
-    cells.water.subEl.textContent = `${n.waterTemp} °C`;
+    cells.water.subEl.textContent = n.sour ? L(`${n.waterTemp} °C · + ${gr(n.starter / 2)} g u starteru`, `${n.waterTemp} °C · + ${gr(n.starter / 2)} g in the starter`) : `${n.waterTemp} °C`;
     put('salt', n.salt, s.salt);
     put('oil', n.oil, s.oil, s.oil <= 0);
     put('honey', n.honey, s.honey, s.honey <= 0);
@@ -1263,30 +1266,31 @@ export function doughPanel() {
   function paintMethod() {
     const done = doneOf();
     const sc = schedule();
-    const secs = [['weigh', L('Priprema', 'Getting ready'), 0, false, [FEED_TEXT(n), weighLine(n), SOAK_TEXT(n)].filter(Boolean)],
-      ...sc.steps.map(([id, name, min, wait]) => [id, name, min, wait, stepLines(id, n)])];
+    // each line with its own key (getting ready: by what it is, so a tick stays on its line when feeding the starter comes or goes)
+    const secs = [['weigh', L('Priprema', 'Getting ready'), 0, false, [['feed', FEED_TEXT(n)], ['weigh:0', weighLine(n)], ['soak', SOAK_TEXT(n)]].filter(([, t]) => t)],
+      ...sc.steps.map(([id, name, min, wait]) => [id, name, min, wait, stepLines(id, n).map((t, j) => [`${id}:${j}`, t])])];
     // now: the first line not yet ticked, big, with the one after it
-    const todo = secs.flatMap(([id, name, min, wait, lines]) => lines.map((t, j) => ({ key: `${id}:${j}`, id, name, min, wait, t }))).filter((x) => !done.has(x.key));
+    const todo = secs.flatMap(([id, name, min, wait, lines]) => lines.map(([key, t]) => ({ key, id, name, min, wait, t, first: key === lines[0][0] }))).filter((x) => !done.has(x.key));
     const cur = todo[0]; const next = todo[1];
     nowBox.replaceChildren(...(cur ? [
       h('small', { class: 'dg-nowstep' }, cur.name, cur.id in sc.at ? ` · ${clock(sc.at[cur.id])}` : ''),
       h('p', { class: 'dg-nowtext' }, cur.t),
       h('div', { class: 'dg-nowacts' },
         h('button', { type: 'button', class: 'if-btn is-primary dg-nowdone', onclick: () => tick(cur.key) }, icon('check'), L('Gotovo', 'Done')),
-        cur.wait && cur.key.endsWith(':0') ? timerBtn(cur.name, cur.min) : null),
+        cur.wait && cur.first ? timerBtn(cur.name, cur.min) : null),
       next ? h('small', { class: 'dg-nownext' }, L('Zatim: ', 'Then: '), next.t) : null,
     ] : [h('p', { class: 'dg-nowtext' }, L('Sve je gotovo – dobar tek!', 'All done – enjoy!'))]),
     awakeNote);
     let total = 0; let ticked = 0;
     method.replaceChildren(...secs.map(([id, name, min, wait, lines], i) => {
-      const items = lines.map((t, j) => {
-        const key = `${id}:${j}`; total += 1;
+      const items = lines.map(([key, t]) => {
+        total += 1;
         const on = done.has(key); if (on) ticked += 1;
         return h('button', { type: 'button', role: 'checkbox', class: 'dg-mline', 'aria-checked': String(on),
           onclick: () => tick(key) },
         h('span', { class: 'dg-mtick', 'aria-hidden': 'true' }, icon('check')), h('span', {}, t));
       });
-      const all = lines.length && lines.every((_, j) => done.has(`${id}:${j}`));
+      const all = lines.length && lines.every(([key]) => done.has(key));
       return h('section', { class: `dg-msec${all ? ' is-done' : ''}`, style: `--i:${i}` },
         h('div', { class: 'dg-mhead' }, h('span', { class: 'dg-mnum' }, all ? icon('check') : String(i + 1)),
           h('span', { class: 'dg-mname' }, h('strong', {}, name), h('small', {}, [id in sc.at ? clock(sc.at[id]) : '', min ? dur(min) : ''].filter(Boolean).join(' · '))),

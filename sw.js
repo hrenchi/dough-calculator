@@ -3,7 +3,7 @@
 // still refreshes it for next time),
 // and the saved copy when there's no network. Only this app's own files – the app makes
 // no other requests.
-const CACHE = 'dough-v1.4.0';
+const CACHE = 'dough-v1.4.1';
 const FILES = ['./', './index.html', './styles.css', './manifest.webmanifest', './js/app.js', './js/base.js', './js/dough.js', './js/timers.js',
   './icons/icon.svg', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png'];
 
@@ -20,6 +20,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   // asked again each time (not from the browser's own cache, which GitHub Pages keeps for 10 minutes)
   const net = fetch(req.mode === 'navigate' ? req.url : req, { cache: 'no-cache' }).then((res) => {
+    // a page that came through a redirect can't be handed to the browser as it is: a plain copy of it
+    if (res.redirected) res = new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers });
     if (res.ok) { const copy = res.clone(); return caches.open(CACHE).then((c) => c.put(req, copy)).then(() => res, () => res); }
     return res;
   });

@@ -319,6 +319,10 @@ async function check(name, fn) {
     if (Math.abs(yeast.total - n.total) > yeast.dry + 0.01) return `ukupno ${n.total} / ${yeast.total}`;
     if (dg.planRise('bread', s, null, false).room <= dg.planRise('bread', { ...s, leaven: 'yeast' }, null, false).room) return 'kiselo se ne diže duže';
     if (dg.doughNumbers('brioche', { ...s, eggs: 20, butter: 20, leaven: 'sour' }).sour) return 'brioš s kiselim';
+    const wet = { ...s, hyd: 80 }; // a wet dough: autolyse is on
+    const mixStep = dg.doughSteps('bread', wet).find((x) => x[0] === 'mix')[4];
+    if (!dg.autolyse('bread', wet).on || /kvasac|yeast/.test(mixStep)) return 'autoliza s kiselim: ' + mixStep;
+    if (dg.riseOf('bread', s).coldRoom + dg.riseOf('bread', s).cold[0] !== 14) return 'hladnjak za kiselo: ' + JSON.stringify(dg.riseOf('bread', s));
     return true;
   }));
 
@@ -448,7 +452,11 @@ async function check(name, fn) {
     }));
     const app = await p2.evaluate(async () => (await import('./js/app.js')).VERSION);
     if (v !== `dough-v${app}`) return `kopija ${v}, stranica ${app}`;
+    // an older copy (the page is already newer): nothing; a newer one: a reload is offered
     await p2.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { version: 'dough-v0.0.1' } })));
+    const none = await p2.evaluate(() => document.querySelector('.toasts')?.textContent || '');
+    if (/Nova verzija|new version/.test(none)) { await p2.close(); return 'obavijest za stariju kopiju'; }
+    await p2.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { version: 'dough-v99.0.0' } })));
     const t = await p2.textContent('.toasts').catch(() => '');
     await p2.close();
     return /Nova verzija je spremna|A new version is ready/.test(t) || 'nema obavijesti: ' + t;

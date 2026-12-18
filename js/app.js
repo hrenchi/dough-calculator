@@ -7,7 +7,7 @@ import { L, LANG, h, icon, setLang, toast } from './base.js';
 import { doughPanel } from './dough.js';
 import { timersButton } from './timers.js';
 
-export const VERSION = '1.4.0';
+export const VERSION = '1.4.1';
 
 // ---- colours: the device's light or dark setting (the browser bar follows it)
 const meta = document.querySelector('meta[name="theme-color"]');
@@ -32,9 +32,10 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && !new URLSea
   const sw = navigator.serviceWorker;
   // a copy newer than this page (a new version came while it was open, or the page came from the copy): offer a reload
   let offered = false;
+  const newer = (a, b) => { const x = a.split('.').map(Number); const y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
   sw.addEventListener('message', (e) => {
     const v = e.data?.version;
-    if (!v || v === `dough-v${VERSION}` || offered) return;
+    if (!v || offered || !newer(v.replace(/^dough-v/, ''), VERSION)) return; // an older copy (the page is already the new one): nothing to offer
     offered = true;
     toast(L('Nova verzija je spremna', 'A new version is ready'), 'info', { action: L('Učitaj', 'Reload'), onAction: () => location.reload() });
   });
