@@ -683,7 +683,10 @@ async function check(name, fn) {
     await page.click('.dg-tab[data-to="recipe"]'); await page.click('.dg-kinds button >> nth=1'); await page.waitForTimeout(150);
     await page.click('.dg-tbllink'); await page.waitForSelector('.dg-tdlg');
     const rows = await page.$$eval('.dg-tdlg tbody tr th', (x) => x.map((e) => e.textContent).join('|'));
+    // the rows must really show, not be squeezed to nothing by the sheet's column
+    const shown = await page.evaluate(() => { const sc = document.querySelector('.dg-tdlg .dg-tscroll'); const t = sc.querySelector('table'); return sc.getBoundingClientRect().height >= t.getBoundingClientRect().height - 2 && sc.getBoundingClientRect().height > 400; });
     await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+    if (!shown) return 'tablica brašna stisnuta (ne vide se redovi)';
     for (const name of ['Tip 1', 'Tip 2', 'Raženo integralno|Wholemeal rye', 'Heljdino|Buckwheat']) if (!new RegExp(name).test(rows)) return 'tablica bez: ' + name;
     await page.click('.dg-goalbtn'); await page.waitForTimeout(150);
     const goalOpen = await page.evaluate(() => !document.querySelector('.dg-suggbox').hidden && document.querySelector('.dg-mixbox').hidden && document.querySelectorAll('.dg-goal').length >= 3);
