@@ -140,14 +140,15 @@ export function goalHyd(kind, goal, blend) {
   const info = blendInfo(blend); const r = RANGE[kind].hyd;
   return Math.max(r[0], Math.min(r[1], Math.floor(info.max + 2), Math.round(goal.hyd + info.abs)));
 }
-export function blendScore(kind, s, blend, goal = null) {
+// caps: false lets a flour go over its most for the dough (when the house has nothing else)
+export function blendScore(kind, s, blend, goal = null, caps = true) {
   const k = SUIT[kind] ?? SUIT.pizza;
   const info = blendInfo(blend);
   const hyd = goal ? goal.hyd + info.abs : s.hyd + info.abs - blendInfo(s.blend).abs; // the hydration this mix would get
   let c = 0;
   for (const b of blend) {
     const pref = k.pref[b.id] ?? 0;
-    if (pref <= 0 || b.pct > (k.most[b.id] ?? 100)) return Infinity;
+    if (pref <= 0 || (caps && b.pct > (k.most[b.id] ?? 100))) return Infinity;
     c += (b.pct / 100) * (1 - pref) * 10;
   }
   c += Math.max(0, effHours(s) * 1.1 - info.tol) * 4;
@@ -170,16 +171,21 @@ export function suggestBlend(kind, have, s = null, goal = null) {
   const ids = have.filter((id) => FL[id] && (SUIT[kind]?.pref[id] ?? 0) > 0);
   if (!ids.length) return [{ id: have.find((id) => FL[id]) ?? 'tip00', pct: 100 }]; // nothing that suits: what there is
   let best = null; let bestC = Infinity;
-  const tryMix = (blend) => { const c = blendScore(kind, s, blend, goal); if (c < bestC - 1e-9) { bestC = c; best = blend; } };
-  for (let i = 0; i < ids.length; i++) {
-    tryMix([{ id: ids[i], pct: 100 }]);
-    for (let j = i + 1; j < ids.length; j++) {
-      for (let a = 5; a <= 95; a += 5) tryMix([{ id: ids[i], pct: a }, { id: ids[j], pct: 100 - a }]);
-      for (let m = j + 1; m < ids.length; m++) {
-        for (let a = 5; a <= 90; a += 5) for (let b = 5; a + b <= 95; b += 5) tryMix([{ id: ids[i], pct: a }, { id: ids[j], pct: b }, { id: ids[m], pct: 100 - a - b }]);
+  const search = (caps) => {
+    const tryMix = (blend) => { const c = blendScore(kind, s, blend, goal, caps); if (c < bestC - 1e-9) { bestC = c; best = blend; } };
+    for (let i = 0; i < ids.length; i++) {
+      tryMix([{ id: ids[i], pct: 100 }]);
+      for (let j = i + 1; j < ids.length; j++) {
+        for (let a = 5; a <= 95; a += 5) tryMix([{ id: ids[i], pct: a }, { id: ids[j], pct: 100 - a }]);
+        for (let m = j + 1; m < ids.length; m++) {
+          for (let a = 5; a <= 90; a += 5) for (let b = 5; a + b <= 95; b += 5) tryMix([{ id: ids[i], pct: a }, { id: ids[j], pct: b }, { id: ids[m], pct: 100 - a - b }]);
+        }
       }
     }
-  }
+  };
+  search(true);
+  // e.g. only Manitoba or only wholemeal for a pizza: no mix keeps every flour under its most – use what there is
+  if (!best) search(false);
   return best.sort((x, y) => y.pct - x.pct);
 }
 
@@ -523,11 +529,12 @@ export function doughPanel() {
   // the plan: start now, or ready at a day and time – kept as the moment itself, so "tomorrow" is still right tomorrow
   const dayStart = (k = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + k); return d.getTime(); };
   const readyFrom = (day, at) => { const [hh, mm] = String(at || '19:00').split(':').map(Number); return dayStart(day) + ((hh || 0) * 60 + (mm || 0)) * 60_000; };
-  let plan = { mode: saved.mode === 'now' ? 'now' : 'ready', at: saved.at ?? '19:00', ready: Number.isFinite(saved.ready) ? saved.ready : null };
+  // start: when "Starting now" was pressed – the steps count from then, not from whenever the page is looked at
+  let plan = { mode: saved.mode === 'now' ? 'now' : 'ready', at: saved.at ?? '19:00', ready: Number.isFinite(saved.ready) ? saved.ready : null, start: Number.isFinite(saved.start) ? saved.start : null };
   let stalePlan = !plan.ready || plan.ready < Date.now() - 2 * 3_600_000; // none yet, or a bake that is over: the same time, the next day it can be
   if (stalePlan) { plan.ready = readyFrom(0, plan.at); while (plan.ready < Date.now() + 3_600_000) plan.ready += 86_400_000; }
   let s = all[kind];
-  const save = () => writeJson(KEY, { kind, mode: plan.mode, at: plan.at, ready: plan.ready, have, ...all });
+  const save = () => writeJson(KEY, { kind, mode: plan.mode, at: plan.at, ready: plan.ready, start: plan.start, have, ...all });
   // a mix with a flour that is no longer in the house: a new one from what is
   const fitBlend = () => {
     if (!s.blend.length || s.blend.some((b) => !have.includes(b.id))) setBlend(suggestBlend(kind, have, s), true);
@@ -707,7 +714,7 @@ export function doughPanel() {
     const steps = doughSteps(kind, s);
     const total = steps.reduce((a, x) => a + x[2], 0);
     // ready at a time: the start rounded down to 5 minutes (ready a little early, never late)
-    let t = plan.mode === 'ready' ? Math.floor((plan.ready - total * 60_000) / 300_000) * 300_000 : Date.now();
+    let t = plan.mode === 'ready' ? Math.floor((plan.ready - total * 60_000) / 300_000) * 300_000 : plan.start ?? Date.now();
     const start = t; const at = {};
     for (const [id, , min] of steps) { at[id] = t; t += min * 60_000; }
     return { steps, total, start, end: t, at };
@@ -724,7 +731,7 @@ export function doughPanel() {
   atIn.addEventListener('change', setReady);
   const paintPlan = () => {
     planSeg.replaceChildren(...[['now', L('Počinjem sada', 'Starting now')], ['ready', L('Gotovo u…', 'Ready at…')]].map(([k, label]) => h('button', {
-      type: 'button', role: 'radio', 'data-plan': k, 'aria-checked': String(plan.mode === k), onclick: () => { plan.mode = k; applyPlan(); paintPlan(); update(); save(); },
+      type: 'button', role: 'radio', 'data-plan': k, 'aria-checked': String(plan.mode === k), onclick: () => { plan.mode = k; if (k === 'now') plan.start = Date.now(); applyPlan(); paintPlan(); update(); save(); },
     }, label)));
     readyRow.hidden = plan.mode !== 'ready';
     const d = Math.max(0, Math.min(3, Math.floor((plan.ready - dayStart(0)) / 86_400_000)));
@@ -735,7 +742,7 @@ export function doughPanel() {
   function applyPlan() {
     planNote = null;
     s.fridge ??= !!s.cold;
-    if (s.riseManual) { s.cold = s.fridge; return; }
+    if (s.riseManual) { s.cold = s.fridge; if (coldRow) coldRow.hidden = !s.cold; return; }
     const r = planRise(kind, s, plan.mode === 'ready' ? (plan.ready - Date.now()) / 60_000 : null, s.fridge);
     s.room = r.room; s.cold = r.cold; s.coldH = r.coldH;
     planNote = r.note ? r : null;
@@ -748,6 +755,7 @@ export function doughPanel() {
     whenSum.replaceChildren(...[
       h('span', {}, L('Dizanje: ', 'Rising: '), h('b', {}, rise)),
       h('span', {}, L('Počni: ', 'Start: '), h('b', {}, clock(sc.start)), ' · ', L('gotovo: ', 'ready: '), h('b', {}, clock(sc.end))),
+      plan.mode === 'now' && Date.now() - sc.start > 10 * 60_000 ? h('span', {}, h('button', { type: 'button', class: 'dg-link dg-restart', onclick: () => { plan.start = Date.now(); applyPlan(); update(); save(); } }, L('Počni ponovno od sada', 'Start again from now'))) : null,
       s.riseManual ? h('span', {}, L('Dizanje je postavljeno ručno · ', 'The rise is set by hand · '),
         h('button', { type: 'button', class: 'dg-link', onclick: () => { delete s.riseManual; applyPlan(); update(); save(); } }, L('vrati na automatski', 'back to automatic'))) : null].filter(Boolean));
     const notes = [];
@@ -1034,13 +1042,16 @@ export function doughPanel() {
     if (stalePlan) {
       // a first plan (or one from a bake that is over): the first day the whole rise fits, up to three days on
       stalePlan = false;
-      for (let i = 0; i < 3; i++) {
-        const r = planRise(kind, s, (plan.ready - Date.now()) / 60_000, s.fridge);
-        if (!r.note || plan.mode === 'now') break;
-        plan.ready += 86_400_000;
+      if (plan.mode === 'ready') {
+        for (let i = 0; i < 3; i++) {
+          if (!planRise(kind, s, (plan.ready - Date.now()) / 60_000, s.fridge).note) break;
+          plan.ready += 86_400_000;
+        }
+        replan = true;
       }
-      replan = true;
     }
+    // started now, but no start kept or that bake is long over: a new start from now
+    if (plan.mode === 'now' && (!plan.start || schedule().end < Date.now() - 2 * 3_600_000)) { plan.start = Date.now(); replan = true; }
     if (replan) applyPlan();
     coldRow.hidden = !s.cold;
 

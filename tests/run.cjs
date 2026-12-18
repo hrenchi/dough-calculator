@@ -279,6 +279,33 @@ async function check(name, fn) {
     return (/ručno/.test(hand) && !/ručno/.test(await page.textContent('.dg-whensum'))) || 'ručno: ' + hand;
   });
 
+  await check('samo jedno brašno (npr. samo Manitoba): mješavina od onoga što ima', () => page.evaluate(async () => {
+    const dg = await import('./js/dough.js'); const bad = [];
+    for (const kind of ['pizza', 'bread', 'focaccia', 'brioche']) for (const f of dg.FLOURS) {
+      try {
+        const m = dg.suggestBlend(kind, [f.id]);
+        if (!m.length || m.some((b) => b.id !== f.id) || Math.round(m.reduce((a, b) => a + b.pct, 0)) !== 100) bad.push(`${kind}/${f.id}: ${JSON.stringify(m)}`);
+      } catch (e) { bad.push(`${kind}/${f.id}: ${e.message}`); }
+    }
+    return !bad.length || bad.slice(0, 4).join(' | ');
+  }));
+
+  await check('počinjem sada: koraci broje od pritiska, ne od otvaranja', async () => {
+    await page.click('.dg-tab[data-to="recipe"]');
+    await page.click('.dg-plan [data-plan="now"]'); await page.waitForTimeout(150);
+    const ago = Date.now() - 3 * 3_600_000;
+    await page.evaluate((t) => { const d = JSON.parse(localStorage.getItem('dc_dough')); d.start = t; localStorage.setItem('dc_dough', JSON.stringify(d)); }, ago);
+    await page.reload(); await page.waitForSelector('.dg-hero');
+    const hhmm = new Date(ago).toLocaleTimeString('hr', { hour: '2-digit', minute: '2-digit' });
+    const sum = await page.textContent('.dg-whensum');
+    if (!sum.includes(`Počni: ${hhmm}`) && !sum.includes(`Počni: jučer ${hhmm}`)) return `početak nije ${hhmm}: ${sum}`;
+    await page.click('.dg-restart'); await page.waitForTimeout(150);
+    const now = new Date().toLocaleTimeString('hr', { hour: '2-digit', minute: '2-digit' });
+    const sum2 = await page.textContent('.dg-whensum');
+    await page.click('.dg-plan [data-plan="ready"]'); await page.waitForTimeout(100);
+    return sum2.includes(`Počni: ${now}`) || 'nakon „ponovno od sada”: ' + sum2;
+  });
+
   await check('podijeli → kopiraj recept: naslov, sastojci, postupak', async () => {
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base.replace(/\/$/, '') });
     await page.click('.dg-tab[data-to="weigh"]');
