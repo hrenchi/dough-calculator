@@ -789,6 +789,65 @@ async function check(name, fn) {
     return kept || 'nakon ponovnog učitavanja nije ostalo „Napredno”';
   });
 
+  await check('bez dizanja: tjestenina, prhko i vučeno – količine, brašna za svako tijesto, pokvareni podaci', async () => page.evaluate(async () => {
+    const pl = await import('./js/plain.js');
+    const S = (k, o) => Object.assign(pl.soundPlain({})[k], o);
+    const egg = pl.plainNumbers('pasta', S('pasta', { variant: 'egg', people: 4, portion: 100 }), ['tip00']);
+    const eggs = egg.items.find((x) => x.key === 'eggs');
+    if (egg.flour !== 400 || Math.round(eggs.g) !== 220 || egg.flours[0].id !== 'tip00') return 'tjestenina s jajima: ' + JSON.stringify(egg);
+    const sem = pl.plainNumbers('pasta', S('pasta', { variant: 'semola' }), ['durum', 'tip00']);
+    if (sem.flours[0].id !== 'durum' || Math.round(sem.items[0].g) !== 200) return 'semola: ' + JSON.stringify(sem.flours) + JSON.stringify(sem.items);
+    const piz = pl.plainNumbers('pasta', S('pasta', { variant: 'pizzoccheri' }), ['tip00']);
+    if (piz.flours[0].id !== 'buckwheat' || piz.flours[0].pct !== 75 || !piz.notes.some((n) => n[0] === 'warn')) return 'pizzoccheri bez heljde: ' + JSON.stringify(piz);
+    const sw = pl.plainNumbers('short', S('short', { variant: 'sweet', tin: 26 }), ['t400', 'manitoba']);
+    const bt = sw.items.find((x) => x.key === 'butter'); const sg = sw.items.find((x) => x.key === 'sugar');
+    if (sw.flour !== 250 || sw.flours[0].id !== 't400' || Math.round(bt.g / sg.g) !== 2) return 'prhko slatko: ' + JSON.stringify(sw);
+    const strong = pl.plainNumbers('short', S('short', { variant: 'savory' }), ['manitoba']);
+    if (strong.flours[0].id === 'manitoba' || !strong.notes.some((n) => n[0] === 'warn')) return 'prhko samo s Manitobom: ' + JSON.stringify(strong);
+    const st = pl.plainNumbers('stretch', S('stretch', { variant: 'strudel', tray: 'r3040' }), ['t550']);
+    if (st.flour !== 300 || st.flours[0].id !== 't550' || !st.steps.some((x) => x[0] === 'stretch')) return 'štrudla: ' + JSON.stringify(st);
+    const wh = pl.plainNumbers('stretch', S('stretch', { variant: 'strukli', extra: 'whole', extraPct: 30 }), ['t550', 'whole']);
+    if (wh.flours.some((f) => f.id === 'whole')) return 'integralno u vučenom tijestu';
+    const mix = pl.plainNumbers('short', S('short', { extra: 'whole', extraPct: 50 }), ['t400', 'whole']);
+    const w = mix.flours.find((f) => f.id === 'whole');
+    if (!w || w.pct !== 30) return 'udio integralnog u prhkom (najviše 30 %): ' + JSON.stringify(mix.flours);
+    const bad = pl.soundPlain({ active: 'x', pasta: { people: 99, variant: 'nope', main: 'ne-postoji' }, short: { tin: 7 } });
+    if (bad.active !== null || bad.pasta.people !== 12 || bad.pasta.variant !== 'egg' || 'main' in bad.pasta || bad.short.tin !== 26) return 'pokvareni podaci: ' + JSON.stringify(bad);
+    return true;
+  }));
+
+  await check('bez dizanja u oba načina: korak po korak do recepta, pa u „Napredno” s timerima; natrag na kruh', async () => {
+    const c2 = await plainContext({ viewport: { width: 360, height: 740 } });
+    const p3 = await c2.newPage(); const errs = []; p3.on('pageerror', (e) => errs.push(e.message));
+    await p3.addInitScript(() => { if (!sessionStorage.x) { localStorage.setItem('dc_lang', 'hr'); localStorage.setItem('dc_tour', '1'); localStorage.setItem('dc_tour_wz', '1'); sessionStorage.x = 1; } });
+    await p3.goto(base + '?nosw'); await p3.waitForTimeout(400);
+    await p3.click('.wz-plainkinds .wz-choice:has-text("Vučeno")');
+    const t1 = await p3.textContent('.wz-title');
+    await p3.click('.wz-whens .wz-choice:has-text("Štrudla")');
+    await p3.click('.wz-tile:has-text("25 × 35")');
+    const res = await p3.textContent('.wz-result');
+    await p3.click('.wz-next');
+    const rate = await p3.textContent('.wz-flours .dg-hchip:has-text("Integralno pšenično")');
+    await p3.click('.wz-next');
+    const rec = await p3.evaluate(() => ({ t: document.querySelector('.wz-title').textContent, ing: [...document.querySelectorAll('.wz-ing li')].map((x) => x.textContent).join('|'), wide: document.documentElement.scrollWidth > innerWidth }));
+    await p3.click('.wz-go'); await p3.waitForTimeout(400);
+    const adv = await p3.evaluate(() => ({ pl: !!document.querySelector('.pl')?.offsetParent, body: !!document.querySelector('.dg-body').offsetParent, tabs: !!document.querySelector('.dg-tabs').offsetParent,
+      k2: document.querySelector('.dg-kind2[aria-checked="true"]')?.textContent, steps: document.querySelectorAll('.pl-step').length, timers: document.querySelectorAll('.pl-timer').length }));
+    await p3.click('.pl-timer >> nth=0'); await p3.waitForTimeout(200);
+    const timer = await p3.evaluate(() => JSON.parse(localStorage.getItem('dc_timers') || '[]').length);
+    await p3.click('.pl-ing input >> nth=0');
+    const ticked = await p3.evaluate(() => JSON.parse(localStorage.getItem('dc_plain')).done.stretch.length);
+    await p3.click('.dg-kind:has-text("Kruh")'); await p3.waitForTimeout(200);
+    const back = await p3.evaluate(() => ({ pl: !!document.querySelector('.pl')?.offsetParent, body: !!document.querySelector('.dg-body').offsetParent, kind: document.querySelector('.dg-kind[aria-checked="true"]')?.textContent, active: JSON.parse(localStorage.getItem('dc_plain')).active }));
+    await c2.close();
+    if (errs.length) return 'greške: ' + errs.join('; ');
+    if (t1 !== 'Štrudla ili štrukli?' || !/220\s?g brašna/.test(res) || !/Ne uzimamo/.test(rate)) return 'čarobnjak: ' + JSON.stringify({ t1, res, rate });
+    if (rec.t !== 'Tvoj recept' || !/Mlaka voda/.test(rec.ing) || !/Ocat/.test(rec.ing) || rec.wide) return 'recept: ' + JSON.stringify(rec);
+    if (!adv.pl || adv.body || adv.tabs || !/Vučeno/.test(adv.k2) || adv.steps !== 5 || adv.timers < 4) return 'napredno: ' + JSON.stringify(adv);
+    if (timer !== 1 || ticked !== 1) return `timer ${timer}, kvačice ${ticked}`;
+    return (!back.pl && back.body && /Kruh/.test(back.kind) && back.active === null) || 'natrag na kruh: ' + JSON.stringify(back);
+  });
+
   await check('bez grešaka i bez zahtjeva prema vani', () => (errors.length || outside.length ? JSON.stringify({ errors, outside }) : true));
 
   await browser.close(); server.close();

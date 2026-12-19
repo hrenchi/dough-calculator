@@ -8,9 +8,10 @@ import { doughPanel } from './dough.js';
 import { timersButton } from './timers.js';
 import { helpButton, tourFirstTime } from './tour.js';
 import { wizardView } from './wizard.js';
+import { PLAIN, plainStore, plainPanel } from './plain.js';
 
 const BUGS_URL = 'https://github.com/hrenchi/dough-calculator/issues/new/choose';
-export const VERSION = '1.12.0';
+export const VERSION = '1.13.0';
 
 // ---- colours: the device's light or dark setting (the browser bar follows it)
 const meta = document.querySelector('meta[name="theme-color"]');
@@ -28,9 +29,22 @@ document.title = L('Kalkulator tijesta', 'Dough calculator');
 // ---- two ways in: step by step (a few questions, then the recipe) or the whole calculator ("Advanced").
 // Both change the same settings. Someone new starts step by step; whoever used it before, as they were.
 const MODE_KEY = 'dc_mode';
-const panel = doughPanel();
+// the doughs that don't rise (pasta, shortcrust, stretched): their own panel, picked in the same row of kinds
+let store = null;
+const panel = doughPanel({ plain: { kinds: () => Object.entries(PLAIN).map(([id, p]) => ({ id, name: p.name(), ic: p.ic })), active: () => store?.active ?? null, pick: (id) => store.setActive(id) } });
+store = plainStore(panel.__api);
+store.on(() => panel.__api.paintKinds());
+const plainView = plainPanel(store);
+panel.__api.paintKinds();
+// from the end of the guide: the method, the ingredients or the settings, of whichever dough it was
+const showPart = (tab) => {
+  if (!store.active) { panel.__api.show(tab); return; }
+  plainView.__paint();
+  const el = document.querySelector(tab === 'bake' ? '.pl-method' : tab === 'weigh' ? '.pl-ingcard' : '.pl');
+  if (tab === 'recipe' || !el) scrollTo({ top: 0 }); else el.scrollIntoView({ block: 'start' });
+};
 let mode = (() => { try { const m = localStorage.getItem(MODE_KEY); if (m === 'wizard' || m === 'advanced') return m; } catch { /* no storage */ } return readJson('dc_dough') ? 'advanced' : 'wizard'; })();
-const wizard = wizardView(panel.__api, { onAdvanced: (tab) => { setMode('advanced', false); panel.__api.show(tab); } });
+const wizard = wizardView(panel.__api, { plain: store, onAdvanced: (tab) => { setMode('advanced', false); showPart(tab); } });
 const modeSeg = h('div', { class: 'pd-seg dc-mode', role: 'radiogroup', 'aria-label': L('Način', 'Mode') });
 function setMode(m, tour = true) {
   mode = m === 'wizard' ? 'wizard' : 'advanced';
@@ -47,7 +61,7 @@ document.addEventListener('dc-mode', (e) => setMode(e.detail));
 
 document.body.append(
   h('header', { class: 'dc-head' }, h('h1', {}, icon('bread'), L('Kalkulator tijesta', 'Dough calculator')), timersButton(), helpButton(), langBtn),
-  h('main', { class: 'dc-main' }, modeSeg, wizard, panel),
+  h('main', { class: 'dc-main' }, modeSeg, wizard, panel, plainView),
   h('footer', { class: 'dc-foot' }, L(`Sve se računa na ovom uređaju i radi bez interneta · v${VERSION}`, `Everything is worked out on this device and works offline · v${VERSION}`),
     // a plain link to the bug form on GitHub: opened only when tapped, nothing is sent by the app
     h('a', { class: 'dc-bug', href: BUGS_URL, target: '_blank', rel: 'noopener noreferrer' }, L('Prijavi grešku', 'Report a bug'))),

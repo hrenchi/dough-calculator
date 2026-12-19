@@ -678,7 +678,8 @@ function glide(el, v, fmt) {
 // ---------------------------------------------------------------------
 // the panel
 // ---------------------------------------------------------------------
-export function doughPanel() {
+export function doughPanel(opts = {}) {
+  const plain = opts.plain ?? null; // the doughs that don't rise (plain.js): their own row and panel
   const OVEN_KEY = 'dc_oven';
   setOven(readJson(OVEN_KEY) ?? {});
   const saved = isObj(readJson(KEY)) ? readJson(KEY) : {};
@@ -741,10 +742,19 @@ export function doughPanel() {
 
   // ---- the kind
   const kinds = h('div', { class: 'dg-kinds', role: 'radiogroup', 'aria-label': L('Vrsta tijesta', 'Kind of dough') });
-  const paintKinds = () => kinds.replaceChildren(...Object.entries(KINDS).map(([k, v]) => h('button', {
-    type: 'button', role: 'radio', class: 'dg-kind', 'aria-checked': String(k === kind),
-    onclick: () => { if (k === kind) return; kind = k; s = all[k]; build(true); save(); setTab('recipe'); }, // a new kind starts at its recipe
-  }, icon(v.ic), h('span', {}, v.name()))));
+  const kinds2 = h('div', { class: 'dg-kinds2', role: 'radiogroup', 'aria-label': L('Bez dizanja', 'No rising') });
+  const paintKinds = () => {
+    const pa = plain?.active() ?? null;
+    root.classList.toggle('is-plain', !!pa);
+    kinds.replaceChildren(...Object.entries(KINDS).map(([k, v]) => h('button', {
+      type: 'button', role: 'radio', class: 'dg-kind', 'aria-checked': String(k === kind && !pa),
+      onclick: () => { if (pa) { plain.pick(null); if (k === kind) { paintKinds(); setTab('recipe'); return; } } if (k === kind) return; kind = k; s = all[k]; build(true); save(); setTab('recipe'); }, // a new kind starts at its recipe
+    }, icon(v.ic), h('span', {}, v.name()))));
+    if (plain) kinds2.replaceChildren(h('span', { class: 'dg-k2label' }, L('Bez dizanja', 'No rising')), ...plain.kinds().map((p) => h('button', {
+      type: 'button', role: 'radio', class: 'dg-kind2', 'data-plain': p.id, 'aria-checked': String(pa === p.id),
+      onclick: () => { if (pa !== p.id) { plain.pick(p.id); paintKinds(); scrollTo({ top: 0 }); } },
+    }, icon(p.ic), h('span', {}, p.name))));
+  };
 
   // ---- the sum at the top: the whole dough and a bar of what it is made of
   const totalEl = h('strong', { class: 'dg-total' });
@@ -1346,7 +1356,7 @@ export function doughPanel() {
     update();
   }
   const body = h('div', { class: 'dg-body', id: 'dg-panel', role: 'tabpanel', 'aria-labelledby': `dg-tab-${tab}`, 'data-tab': tab });
-  root.append(kinds, body, tabBar);
+  root.append(kinds, ...(plain ? [kinds2] : []), body, tabBar);
   paintTabs();
 
   let n = null;
@@ -1713,6 +1723,7 @@ export function doughPanel() {
     clock: (ms) => clock(ms),
     dayOf: (ms) => Math.max(0, Math.min(3, Math.floor((ms - dayStart(0)) / 86_400_000))),
     show: (t) => setTab(t),
+    paintKinds: () => paintKinds(),
   };
 
   build();

@@ -17,7 +17,7 @@ const WZ_STEPS = () => [
   { title: L('Dobro došli!', 'Welcome!'),
     text: L('Odgovori na nekoliko kratkih pitanja i dobit ćeš recept: koliko čega izvagati i kada što napraviti. Obilazak traje dvadesetak sekundi.',
       'Answer a few short questions and you get the recipe: how much of everything to weigh and when to do what. The tour takes about twenty seconds.') },
-  { at: '.wz-top', title: L('Šest kratkih koraka', 'Six short steps'),
+  { at: '.wz-top', title: L('Nekoliko kratkih koraka', 'A few short steps'),
     text: L('Vrsta tijesta, kakvo tijesto želiš, količina, brašna, vrijeme – i na kraju recept. Traka pokazuje gdje si.',
       'The kind of dough, what it should be like, how much, the flours, the time – and the recipe at the end. The bar shows where you are.') },
   { at: '.wz-body', title: L('Biraš dodirom', 'Pick with a tap'),
@@ -74,7 +74,10 @@ let open = null;
 export function startTour(which = modeNow()) {
   if (open) return;
   if (which === 'advanced' && modeNow() !== 'advanced') document.dispatchEvent(new CustomEvent('dc-mode', { detail: 'advanced', bubbles: false }));
-  const steps = (which === 'wizard' ? WZ_STEPS() : STEPS()).filter((s) => !s.at || document.querySelector(s.at));
+  // a dough that doesn't rise is open: only what shows of the calculator
+  const shown = (el) => !!el && (!!el.offsetParent || getComputedStyle(el).position === 'fixed');
+  const plainOpen = !!document.querySelector('.dg.is-plain');
+  const steps = (which === 'wizard' ? WZ_STEPS() : STEPS()).filter((s) => !s.at || (plainOpen ? !s.tab && shown(document.querySelector(s.at)) : document.querySelector(s.at)));
   const startTab = document.querySelector('.dg-tab[aria-selected="true"]')?.dataset.to;
   let i = 0;
   const hole = h('div', { class: 'tour-hole', 'aria-hidden': 'true' });

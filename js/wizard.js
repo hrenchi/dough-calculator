@@ -7,6 +7,7 @@
 // =====================================================================
 import { L, h, icon } from './base.js';
 import { FLOURS, FL, FOC_PANS, POT_FLOUR, TIN_FLOUR, flourTable, dur } from './dough.js';
+import { PLAIN, TINS, TRAYS, rateOf, rateText } from './plain.js';
 
 const DESC = {
   pizza: () => L('Loptice tijesta za okrugle pizze', 'Dough balls for round pizzas'),
@@ -19,18 +20,27 @@ const grams = (v) => (v < 10 ? (Math.round(v * 10) / 10).toLocaleString(L('hr', 
 const nb = (t) => String(t).replace(/ (g|kg|cm|L)\b/g, '\u00a0$1').replace(/~ /g, '~');
 const kg = (v) => (v >= 1000 ? `${(Math.round(v / 50) / 20).toLocaleString(L('hr', 'en'))} kg` : `${grams(Math.round(v / 10) * 10)} g`);
 
-export function wizardView(api, { onAdvanced }) {
+export function wizardView(api, { onAdvanced, plain = null }) {
   const root = h('section', { class: 'wz', 'aria-labelledby': 'wz-title' });
   let step = 0;
   let when = null; // the answer to "when", as chosen here (now, today, tomorrow, in 2 days)
-  const STEPS = [
-    [() => L('Što ćeš peći?', 'What are you baking?'), kindStep],
+  const RISE_STEPS = [
+    [() => L('Koje tijesto radiš?', 'Which dough are you making?'), kindStep],
     [() => L('Kakvo tijesto želiš?', 'What should it be like?'), goalStep],
     [() => ({ pizza: L('Koliko pizza?', 'How many pizzas?'), bread: L('U čemu pečeš kruh?', 'What do you bake the bread in?'), focaccia: L('U čemu pečeš focacciu?', 'What do you bake the focaccia in?'), brioche: L('Koliko peciva?', 'How many rolls?') }[api.kind]), amountStep],
     [() => L('Koja brašna imaš kod kuće?', 'Which flours do you have at home?'), flourStep],
     [() => L('Kada treba biti gotovo?', 'When should it be ready?'), whenStep],
     [() => L('Tvoj recept', 'Your recipe'), recipeStep],
   ];
+  // a dough that doesn't rise: its kind, how much, the flours, and the recipe – no "when"
+  const PLAIN_STEPS = [
+    [() => L('Koje tijesto radiš?', 'Which dough are you making?'), kindStep],
+    [() => ({ pasta: L('Kakvu tjesteninu radiš?', 'What pasta are you making?'), short: L('Slatko ili slano?', 'Sweet or savoury?'), stretch: L('Štrudla ili štrukli?', 'Strudel or štrukli?') }[plain.active]), pVariantStep],
+    [() => ({ pasta: L('Za koliko osoba?', 'For how many people?'), short: L('Koliki je kalup?', 'How big is the tin?'), stretch: L('Kolika je tepsija?', 'How big is the tray?') }[plain.active]), pAmountStep],
+    [() => L('Koja brašna imaš kod kuće?', 'Which flours do you have at home?'), pFlourStep],
+    [() => L('Tvoj recept', 'Your recipe'), pRecipeStep],
+  ];
+  const steps = () => (plain?.active ? PLAIN_STEPS : RISE_STEPS);
 
   // ---- small pieces
   const choice = (on, onclick, ...kids) => h('button', { type: 'button', class: 'wz-choice', role: 'radio', 'aria-checked': String(!!on), onclick }, ...kids);
@@ -58,8 +68,68 @@ export function wizardView(api, { onAdvanced }) {
 
   // ---- 1. the kind: a tap picks it and goes on
   function kindStep() {
-    return [h('div', { class: 'wz-kinds', role: 'radiogroup', 'aria-label': L('Vrsta tijesta', 'Kind of dough') }, ...api.kinds().map((k) => choice(api.kind === k.id, () => { api.setKind(k.id); go(1); },
-      h('span', { class: 'wz-kic' }, icon(k.ic)), text(k.name, DESC[k.id]?.() ?? ''))))];
+    const pa = plain?.active ?? null;
+    const rise = h('div', { class: 'wz-kinds', role: 'radiogroup', 'aria-label': L('Vrsta tijesta', 'Kind of dough') }, ...api.kinds().map((k) => choice(!pa && api.kind === k.id, () => { plain?.setActive(null); api.setKind(k.id); go(1); },
+      h('span', { class: 'wz-kic' }, icon(k.ic)), text(k.name, DESC[k.id]?.() ?? ''))));
+    if (!plain) return [rise];
+    return [h('span', { class: 'wz-group' }, L('Diže se – kvasac ili kiselo tijesto', 'Rises – yeast or sourdough')), rise,
+      h('span', { class: 'wz-group' }, L('Bez dizanja', 'No rising')),
+      h('div', { class: 'wz-kinds wz-plainkinds', role: 'radiogroup', 'aria-label': L('Bez dizanja', 'No rising') }, ...Object.entries(PLAIN).map(([id, p]) => choice(pa === id, () => { plain.setActive(id); go(1); },
+        h('span', { class: 'wz-kic' }, icon(p.ic)), text(p.name(), p.desc()))))];
+  }
+
+  // ---- the doughs that don't rise
+  const pset = (patch) => { plain.set(patch); paint(); };
+  function pVariantStep() {
+    const def = PLAIN[plain.active]; const s = plain.s;
+    return [h('div', { class: 'wz-whens', role: 'radiogroup', 'aria-label': def.name() }, ...Object.entries(def.variants).map(([k, v]) => choice(s.variant === k, () => { plain.set({ variant: k, main: null, extra: null }); go(1); }, text(v.name(), v.desc()))))];
+  }
+  const presult = (what) => { const n = plain.numbers(); return h('div', { class: 'wz-result', 'aria-live': 'polite' },
+    h('span', { class: 'wz-rbig' }, kg(n.total), h('small', {}, L(' tijesta', ' of dough'))), h('span', {}, nb(`${what ? `${what} · ` : ''}${L(`trebat će ti ${grams(n.flour)} g brašna`, `you'll need ${grams(n.flour)} g of flour`)}`))); };
+  function pAmountStep() {
+    const kind = plain.active; const s = plain.s;
+    if (kind === 'pasta') {
+      const unit = L(s.people === 1 ? ' osoba' : s.people < 5 ? ' osobe' : ' osoba', s.people === 1 ? ' person' : ' people');
+      return [counter(L('Broj osoba', 'Number of people'), s.people, 1, 12, unit, (v) => pset({ people: v })),
+        tiles(L('Porcija', 'Portion'), [[100, L('Glavno jelo', 'Main course'), L('100 g brašna po osobi', '100 g flour each')], [70, L('Predjelo', 'Starter'), L('70 g brašna po osobi', '70 g flour each')]]
+          .map(([g, t, sub]) => [s.portion === g, '', t, sub, () => pset({ portion: g })]), 'is-2'),
+        presult()];
+    }
+    if (kind === 'short') return [tiles(L('Promjer kalupa za tart', 'Diameter of the tart tin'), Object.entries(TINS).map(([c, g]) => [s.tin === Number(c), disc(Number(c) * 0.9), `Ø ${c} cm`, `${g} g`, () => pset({ tin: Number(c) })]), 'is-3'),
+      h('p', { class: 'wz-hint' }, L('Dno i nizak rub, debljine 3–4 mm.', 'The base and a low side, 3–4 mm thick.')), presult()];
+    return [tiles(L('Tepsija (cm)', 'Tray (cm)'), Object.entries(TRAYS).map(([k, [w, l]]) => [s.tray === k, panPic({ w, l }), `${w} × ${l}`, '', () => pset({ tray: k })]), 'is-3'),
+      h('p', { class: 'wz-hint' }, s.variant === 'strukli' ? L('Toliko štrukla stane u tepsiju u jednom sloju.', 'As many štrukli as fit the tray in one layer.') : L('Za dvije štrudle koje stanu jedna uz drugu.', 'For two strudels side by side.')), presult()];
+  }
+  function pFlourStep() {
+    const have = plain.have; const s = plain.s; const R = rateOf(plain.active, s); const v = PLAIN[plain.active].variants[s.variant];
+    const n = plain.numbers();
+    const toggle = (id) => { const next = have.includes(id) ? have.filter((x) => x !== id) : [...have, id]; if (next.length) { plain.setHave(next); paint(); } };
+    return [h('p', { class: 'dg-warn is-tip' }, icon('idea'), h('span', {}, v.hint())),
+      h('div', { class: 'wz-flours' }, ...FLOURS.map((f) => { const [t, cls] = rateText(R[f.id]); return h('button', { type: 'button', class: 'dg-hchip pl-chip', 'aria-pressed': String(have.includes(f.id)), onclick: () => toggle(f.id) },
+        h('i', { class: 'dg-fdot', style: `background:${f.c}` }), f.name(), h('small', { class: `pl-rate is-${cls}` }, t)); })),
+      h('div', { class: 'wz-mix' }, h('span', { class: 'wz-label' }, L('Tvoja mješavina', 'Your mix')),
+        h('div', { class: 'wz-mixbar', 'aria-hidden': 'true' }, ...n.flours.map((b) => h('i', { style: `flex-grow:${b.pct};background:${FL[b.id].c}` }))),
+        h('b', {}, n.flours.map((b) => `${FL[b.id].name()} ${Math.round(b.pct)} %`).join(' + '))),
+      ...n.notes.map(([k, t]) => h('p', { class: `dg-warn is-${k}` }, icon(k === 'tip' ? 'idea' : 'alert'), h('span', {}, t))),
+      h('p', { class: 'wz-hint' }, L('Udio drugog brašna podesiš u naprednom načinu. Ne znaš koje je koje? ', 'Set a share of another flour in Advanced. Not sure which is which? '), h('button', { type: 'button', class: 'dg-link', onclick: () => flourTable(have) }, L('Vodič kroz brašna', 'The flour guide')))];
+  }
+  function pRecipeStep() {
+    const n = plain.numbers(); const def = PLAIN[plain.active]; const s = plain.s; const v = def.variants[s.variant];
+    const row = (name, g, sub = '') => h('li', {}, h('span', {}, name, sub ? h('small', {}, sub) : ''), h('b', {}, `${grams(g)} g`));
+    const total = n.steps.reduce((a, x) => a + x[2], 0);
+    const what = plain.active === 'pasta' ? L(`${def.name()} za ${s.people} ${s.people === 1 ? 'osobu' : s.people < 5 ? 'osobe' : 'osoba'}`, `${def.name()} for ${s.people}`)
+      : plain.active === 'short' ? L(`${def.name()} za kalup Ø ${s.tin} cm`, `${def.name()} for a ${s.tin} cm tin`) : L(`${def.name()} za tepsiju ${TRAYS[s.tray].join(' × ')} cm`, `${def.name()} for a ${TRAYS[s.tray].join(' × ')} cm tray`);
+    return [
+      h('div', { class: 'wz-sum' }, h('strong', {}, what), h('small', {}, [v.name(), L(`${grams(n.total)} g tijesta`, `${grams(n.total)} g of dough`), L(`ukupno ${dur(total)}`, `${dur(total)} in all`)].join(' · '))),
+      h('h3', { class: 'wz-sub' }, L('Sastojci', 'Ingredients')),
+      h('ul', { class: 'wz-ing' }, ...n.flours.map((f) => row(`${L('Brašno', 'Flour')} ${FL[f.id].name()}`, f.g)), ...n.items.map((x) => row(x.name, x.g, x.sub))),
+      h('h3', { class: 'wz-sub' }, L('Postupak', 'Method')),
+      h('ol', { class: 'wz-steps' }, ...n.steps.map(([, name, min], i) => h('li', {}, h('b', {}, `${i + 1}.`), h('span', {}, name, h('small', {}, dur(min)))))),
+      h('div', { class: 'wz-final' },
+        h('button', { type: 'button', class: 'if-btn is-primary wz-go', onclick: () => onAdvanced('bake') }, icon('timer'), h('span', {}, L('Kreni – postupak s timerima', 'Go – the method with timers'))),
+        h('button', { type: 'button', class: 'if-btn', onclick: () => onAdvanced('weigh') }, icon('scale'), h('span', {}, L('Vagaj i označavaj', 'Weigh and tick off'))),
+        h('button', { type: 'button', class: 'if-btn', onclick: () => onAdvanced('recipe') }, L('Fino podesi u naprednom načinu', 'Fine-tune in Advanced')),
+        h('button', { type: 'button', class: 'dg-link wz-again', onclick: () => go(-step) }, L('Kreni ispočetka', 'Start over')))];
   }
 
   // ---- 2. what it should be like: that picks the flours, the water and the rise
@@ -195,8 +265,10 @@ export function wizardView(api, { onAdvanced }) {
   }
 
   // ---- the frame: progress, the question, the answers, back and next
-  function go(d) { step = Math.max(0, Math.min(STEPS.length - 1, step + d)); paint(); scrollTo({ top: 0, behavior: 'instant' }); root.querySelector('h2')?.focus({ preventScroll: true }); }
+  function go(d) { step = Math.max(0, Math.min(steps().length - 1, step + d)); paint(); scrollTo({ top: 0, behavior: 'instant' }); root.querySelector('h2')?.focus({ preventScroll: true }); }
   function paint() {
+    const STEPS = steps();
+    step = Math.min(step, STEPS.length - 1);
     const [title, body] = STEPS[step];
     const last = step === STEPS.length - 1;
     root.replaceChildren(

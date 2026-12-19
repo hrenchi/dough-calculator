@@ -930,3 +930,37 @@ body.is-wizard .dc-foot { padding-bottom: 90px; }
 .wz-plan small { display: block; color: var(--muted); font-size: 13px; }
 .wz-plan b { font: 700 19px/1.2 var(--display); }
 .wz-plan p { grid-column: 1 / -1; margin: 4px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
+
+/* ---- the doughs that don't rise: a second row of kinds, and their own panel */
+.dg.is-plain .dg-body, .dg.is-plain .dg-tabs { display: none !important; }
+body.is-wizard .pl { display: none !important; }
+.pl[hidden] { display: none !important; }
+.dg-kinds2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -2px 0 14px; }
+.dg-k2label { width: 100%; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.dg-kind2 { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--card); color: var(--text); font: 600 14.5px/1 var(--font); cursor: pointer; }
+.dg-kind2 .icon { width: 22px; height: 22px; color: var(--crust-text, var(--crust)); }
+.dg-kind2[aria-checked="true"] { background: var(--crust); border-color: var(--crust); color: var(--crust-ink); }
+.dg-kind2[aria-checked="true"] .icon { color: var(--crust-ink); }
+.pl { display: flex; flex-direction: column; gap: 14px; padding-bottom: 24px; }
+.pl-vars { display: grid; gap: 8px; }
+.pl-vars .wz-choice { min-height: 56px; background: var(--panel); }
+.pl-chip { flex-wrap: wrap; height: auto; min-height: 40px; padding-top: 6px; padding-bottom: 6px; }
+.pl-rate { font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: var(--r-pill); }
+.pl-rate.is-ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: color-mix(in srgb, var(--ok) 70%, var(--text)); }
+.pl-rate.is-part { background: color-mix(in srgb, var(--gold) 18%, transparent); color: color-mix(in srgb, var(--gold) 62%, var(--text)); }
+.pl-rate.is-no { background: var(--panel); color: var(--faint); }
+.pl-ing { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.pl-ing input, .pl-stepchk input { width: 22px; height: 22px; flex: none; accent-color: var(--crust); }
+.pl-ing .dg-ingn { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.pl-ing small { color: var(--muted); font-size: 13px; }
+.pl-ing b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.pl-ing.is-done .dg-ingn > span, .pl-step.is-done strong { text-decoration: line-through; color: var(--muted); }
+.pl-step { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+.pl-stephead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pl-stepchk { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.pl-stepchk small { color: var(--muted); font-size: 13px; }
+.pl-step p { margin: 0 0 0 32px; color: var(--muted); font-size: 14.5px; line-height: 1.45; }
+.pl-timer { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: var(--r-pill); background: var(--panel); color: var(--text); font-weight: 600; }
+.pl-timer .icon { width: 18px; height: 18px; }
+.pl-row .pd-seg button { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.wz-group { margin: 4px 0 -6px; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
