@@ -194,7 +194,17 @@ export function wizardView(api, { onAdvanced, plain = null }) {
         h('b', {}, api.s.blend.map((b) => `${FL[b.id].name()} ${Math.round(b.pct)} %`).join(' + ')),
         h('small', {}, L(`${api.s.hyd} % vode u odnosu na brašno`, `${api.s.hyd} % water to the flour`))),
       add.length ? h('p', { class: 'dg-warn is-tip' }, icon('idea'), h('span', {}, L(`Savjet: s brašnom ${add.map((id) => FL[id].name()).join(' i ')} bi tijesto bilo još bolje – ako ga imaš, označi ga.`, `Tip: with ${add.map((id) => FL[id].name()).join(' and ')} the dough would be even better – tick it if you have it.`))) : '',
-      h('p', { class: 'wz-hint' }, L('Ne znaš koje je koje? ', 'Not sure which is which? '), h('button', { type: 'button', class: 'dg-link', onclick: () => flourTable(have) }, L('Vodič kroz brašna', 'The flour guide')))];
+      h('p', { class: 'wz-hint' }, L('Ne znaš koje je koje? ', 'Not sure which is which? '), h('button', { type: 'button', class: 'dg-link', onclick: () => flourTable(have) }, L('Vodič kroz brašna', 'The flour guide'))),
+      ...seedsPick()];
+  }
+  // seeds in the bread: none, some, lots – as a share of the flour, soaked first in as much water
+  function seedsPick() {
+    if (api.kind !== 'bread') return [];
+    const cur = api.s.seeds ?? 0; const fl = api.numbers().flour;
+    const opts = [[0, L('Bez sjemenki', 'No seeds'), L('klasičan kruh', 'a plain loaf')], [8, L('Malo', 'Some'), L(`${grams(fl * 0.08)} g · za okus`, `${grams(fl * 0.08)} g · for taste`)], [15, L('Puno', 'Lots'), L(`${grams(fl * 0.15)} g · hrskavo`, `${grams(fl * 0.15)} g · crunchy`)]];
+    const near = opts.reduce((a, o) => (Math.abs(o[0] - cur) < Math.abs(a[0] - cur) ? o : a))[0];
+    return [tiles(L('Sjemenke', 'Seeds'), opts.map(([v, t, sub]) => [near === v, '', t, sub, () => set({ seeds: v })]), 'is-3'),
+      cur > 0 ? h('p', { class: 'wz-hint' }, L('Suncokret, bundeva, lan, sezam… Namoče se u jednako toliko vruće vode barem 30 minuta, pa idu u tijesto na kraju miješenja.', 'Sunflower, pumpkin, flax, sesame… They soak in as much hot water for at least 30 minutes and go into the dough at the end of kneading.')) : ''];
   }
 
   // ---- 5. when: now, or ready on a day at a time; the fridge comes with a later day
@@ -244,7 +254,7 @@ export function wizardView(api, { onAdvanced, plain = null }) {
       row(L('Sol', 'Salt'), n.salt),
       n.oil >= 1 ? row(L('Maslinovo ulje', 'Olive oil'), n.oil) : '',
       n.honey >= 0.5 ? row(rich ? L('Šećer', 'Sugar') : L('Med ili šećer', 'Honey or sugar'), n.honey) : '',
-      n.seeds >= 1 ? row(L('Sjemenke', 'Seeds'), n.seeds) : '',
+      n.seeds >= 1 ? row(L('Sjemenke', 'Seeds'), n.seeds, L(`namočene u ${grams(n.soak)} ml vruće vode`, `soaked in ${grams(n.soak)} ml hot water`)) : '',
       n.sour ? row(L('Kiselo tijesto (aktivni starter)', 'Sourdough (active starter)'), n.starter, L('nahranjeno 1 : 1', 'fed 1 : 1'))
         : row(L('Suhi kvasac', 'Dry yeast'), n.dry, L(`ili ${grams(n.fresh)} g svježeg`, `or ${grams(n.fresh)} g fresh`)),
     ].filter(Boolean);

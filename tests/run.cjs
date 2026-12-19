@@ -771,6 +771,7 @@ async function check(name, fn) {
     await p3.click('.wz-next');
     await p3.click('.wz-flours .dg-hchip:has-text("T-500")');
     const mix = await p3.textContent('.wz-mix');
+    await p3.click('.wz-tile:has-text("Puno")'); // lots of seeds
     await p3.click('.wz-next');
     await p3.click('.wz-whens .wz-choice >> nth=0');
     await p3.click('.wz-next');
@@ -784,8 +785,8 @@ async function check(name, fn) {
     if (errs.length) return 'greške: ' + errs.join('; ');
     if (onGoal !== 'Kakvo tijesto želiš?' || onAmount !== 'U čemu pečeš kruh?' || !/350\s?g/.test(flour)) return `cilj / koliko: ${onGoal} / ${onAmount} / ${flour}`;
     if (!/T-500/.test(mix) && !/T-500/.test(r.ing)) return 'T-500 nije u mješavini ni receptu: ' + mix;
-    if (r.title !== 'Tvoj recept' || !/Voda/.test(r.ing) || !/kvasac/i.test(r.ing) || r.steps < 4 || r.wide) return 'recept: ' + JSON.stringify(r);
-    if (!adv.shown || adv.tab !== 'bake' || !/Kruh/.test(adv.kind) || adv.tour || adv.d.kind !== 'bread' || adv.d.bread.pan !== 'tin' || adv.d.bread.tinSize !== 25 || adv.d.bread.goal !== 'classic' || adv.d.mode !== 'now' || !adv.d.have.includes('t500') || adv.mode !== 'advanced') return 'napredno: ' + JSON.stringify({ ...adv, d: undefined, dk: adv.d.kind, pan: adv.d.bread.pan });
+    if (r.title !== 'Tvoj recept' || !/Sjemenke.*namočene/.test(r.ing) || !/Voda/.test(r.ing) || !/kvasac/i.test(r.ing) || r.steps < 4 || r.wide) return 'recept: ' + JSON.stringify(r);
+    if (!adv.shown || adv.tab !== 'bake' || !/Kruh/.test(adv.kind) || adv.tour || adv.d.kind !== 'bread' || adv.d.bread.pan !== 'tin' || adv.d.bread.tinSize !== 25 || adv.d.bread.goal !== 'classic' || adv.d.bread.seeds !== 15 || adv.d.mode !== 'now' || !adv.d.have.includes('t500') || adv.mode !== 'advanced') return 'napredno: ' + JSON.stringify({ ...adv, d: undefined, dk: adv.d.kind, pan: adv.d.bread.pan });
     return kept || 'nakon ponovnog učitavanja nije ostalo „Napredno”';
   });
 
