@@ -849,6 +849,34 @@ async function check(name, fn) {
     return (!back.pl && back.body && /Kruh/.test(back.kind) && back.active === null) || 'natrag na kruh: ' + JSON.stringify(back);
   });
 
+  await check('hidratacija ovisi samo o mješavini: isti put drugim redom = ista voda, nikad više nego što brašna drže', async () => {
+    const pure = await page.evaluate(async () => {
+      const dg = await import('./js/dough.js');
+      const bl = [{ id: 'corn', pct: 20 }, { id: 't400', pct: 80 }];
+      const a = dg.mixHyd(69.6, bl); const b = dg.mixHyd(dg.hydBaseOf({ hyd: 72, blend: [{ id: 'tip00', pct: 40 }, { id: 'manitoba', pct: 60 }] }), bl);
+      return { a, b, cap: Math.floor(dg.blendInfo(bl).max + 2) };
+    });
+    if (pure.a !== pure.b || pure.a > pure.cap) return 'mixHyd: ' + JSON.stringify(pure);
+    const run = async (order, start = { kind: 'bread' }) => {
+      const c2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const p3 = await c2.newPage();
+      await p3.addInitScript((st) => { if (!sessionStorage.x) { localStorage.setItem('dc_lang', 'hr'); localStorage.setItem('dc_dough', JSON.stringify(st)); sessionStorage.x = 1; } }, start);
+      await p3.goto(base + '?nosw'); await p3.waitForSelector('.dg-hero');
+      await p3.click('.dg-allfl');
+      for (const name of order) { await p3.click(`.dg-havechips .dg-hchip:has-text("${name}")`); await p3.waitForTimeout(60); }
+      const r = await p3.evaluate(() => { const d = JSON.parse(localStorage.getItem('dc_dough')).bread; return { hyd: d.hyd, blend: JSON.stringify(d.blend), bad: /teško drže/.test(document.querySelector('.dg-flourcard').textContent) }; });
+      await c2.close();
+      return r;
+    };
+    const A = await run(['T-400', 'Kukuruzno', 'Tip 00', 'Manitoba']);
+    const B = await run(['Kukuruzno', 'T-400', 'Manitoba', 'Tip 00']);
+    if (A.blend !== B.blend) return 'ista brašna, druga mješavina: ' + JSON.stringify({ A, B });
+    // a wet dough onto a weak flour: the water comes down to what it holds, with no warning
+    const C = await run(['T-400', 'Tip 00'], { kind: 'bread', have: ['tip00'], bread: { hyd: 75, blend: [{ id: 'tip00', pct: 100 }] } });
+    if (C.hyd > 67 || C.bad) return 'T-400 sa 75 % vode: ' + JSON.stringify(C);
+    return (A.hyd === B.hyd && !A.bad && !B.bad) || JSON.stringify({ A, B });
+  });
+
   await check('bez grešaka i bez zahtjeva prema vani', () => (errors.length || outside.length ? JSON.stringify({ errors, outside }) : true));
 
   await browser.close(); server.close();

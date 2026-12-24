@@ -46,7 +46,7 @@ export function soundSettings(kind, stored) {
     if (typeof def === 'boolean' && typeof v[k] !== 'boolean') v[k] = def;
     if (typeof def === 'string' && typeof v[k] !== 'string') v[k] = def;
   }
-  for (const k of ['eggs', 'butter', 'autoMin']) if (k in v && !Number.isFinite(v[k])) delete v[k];
+  for (const k of ['eggs', 'butter', 'autoMin', 'hydBase']) if (k in v && !Number.isFinite(v[k])) delete v[k];
   // kept before the flours could be chosen: Tip 00 + a share of Manitoba
   if (!Array.isArray(stored?.blend) && Number.isFinite(stored?.mani)) v.blend = [{ id: 'tip00', pct: 100 - stored.mani }, { id: 'manitoba', pct: stored.mani }].filter((b) => b.pct > 0);
   delete v.mani;
@@ -165,6 +165,13 @@ export const FL = Object.fromEntries(FLOURS.map((f) => [f.id, f]));
 const HAVE_DEFAULT = ['tip00', 'manitoba'];
 
 // a mix's strength, water, most water and how long it holds up (weighted by its shares)
+// the hydration of a mix: the dough's own water as it would be for Tip 00 (its base) + what the mix takes more
+// or less – never past what the flours hold. One mix, one hydration, however it was reached.
+export const hydBaseOf = (s) => (Number.isFinite(s.hydBase) ? s.hydBase : s.hyd - blendInfo(s.blend).abs);
+export function mixHyd(base, blend, lo = 50, hi = 90) {
+  const info = blendInfo(blend);
+  return Math.max(lo, Math.min(hi, Math.round(base + info.abs), Math.floor(info.max + 2)));
+}
 export function blendInfo(blend) {
   const out = { w: 0, abs: 0, max: 0, tol: 0, prot: 0, fib: 0, ash: 0 };
   for (const b of blend ?? []) {
@@ -974,10 +981,13 @@ export function doughPanel(opts = {}) {
   let adjNote = '';
   // a new mix; the hydration follows the flours' water (whole-grain takes more, spelt less)
   function setBlend(next, once = false) {
-    adj ??= { hyd: s.hyd, abs: blendInfo(s.blend).abs };
+    adj ??= { hyd: s.hyd };
+    s.hydBase = hydBaseOf(s); // kept as it was set: the water as for Tip 00
     s.blend = next.filter((b) => b.pct > 0.5).map((b) => ({ id: b.id, pct: Math.round(b.pct * 10) / 10 }));
-    const hyd = Math.max(50, Math.min(90, Math.round(adj.hyd + blendInfo(s.blend).abs - adj.abs)));
-    if (hyd !== s.hyd || adjNote) adjNote = hyd === adj.hyd ? '' : L(`Hidratacija prilagođena brašnima: ${adj.hyd} → ${hyd} %`, `Hydration adjusted to the flours: ${adj.hyd} → ${hyd} %`);
+    const hyd = isRich(kind) ? s.hyd : mixHyd(s.hydBase, s.blend);
+    const capped = hyd < Math.round(s.hydBase + blendInfo(s.blend).abs);
+    if (hyd !== s.hyd || adjNote) adjNote = hyd === adj.hyd ? '' : capped ? L(`Hidratacija prilagođena brašnima: ${adj.hyd} → ${hyd} % – više ova brašna ne drže`, `Hydration adjusted to the flours: ${adj.hyd} → ${hyd} % – these flours hold no more`)
+      : L(`Hidratacija prilagođena brašnima: ${adj.hyd} → ${hyd} %`, `Hydration adjusted to the flours: ${adj.hyd} → ${hyd} %`);
     s.hyd = hyd;
     hydRow?.__paint();
     if (once) adj = null;
@@ -1088,7 +1098,7 @@ export function doughPanel(opts = {}) {
     const next = suggestBlend(kind, have, s, goal);
     const info = blendInfo(next);
     const after = { ...s, ...(goal?.set ?? {}), blend: next };
-    after.hyd = goal ? goalHyd(kind, goal, next) : Math.max(50, Math.min(90, Math.round(s.hyd + info.abs - blendInfo(s.blend).abs)));
+    after.hyd = goal ? goalHyd(kind, goal, next) : isRich(kind) ? s.hyd : mixHyd(hydBaseOf(s), next);
     // what changes, besides the flours
     const ch = [];
     if (after.hyd !== s.hyd) ch.push(L(`Hidratacija ${s.hyd} → ${after.hyd} %`, `Hydration ${s.hyd} → ${after.hyd} %`));
@@ -1114,6 +1124,7 @@ export function doughPanel(opts = {}) {
       if (goal?.set && 'coldH' in goal.set) s.riseManual = true; // e.g. two days in the fridge: the plan keeps it
       s.mixManual = true;
       s.blend = bl.map((b) => ({ ...b }));
+      if (goal && !isRich(kind)) s.hydBase = goal.hyd; else s.hydBase = hydBaseOf(s);
       s.hyd = goal ? goalHyd(kind, goal, bl) : after.hyd;
       adj = null; adjNote = ''; goalId = null; suggBox.hidden = true; goalBtn.setAttribute('aria-expanded', 'false');
       save(); build();
@@ -1261,7 +1272,7 @@ export function doughPanel(opts = {}) {
     s.eggs ??= 0; s.butter ??= 0;
     s.fridge ??= !!s.cold;
     hydRow = rich ? slider('hyd', L('Mlijeko', 'Milk'), 15, 70, 1, pctFmt, null, null, '%')
-      : slider('hyd', L('Hidratacija (voda)', 'Hydration (water)'), 50, 90, 1, pctFmt, hydHint, null, '%');
+      : slider('hyd', L('Hidratacija (voda)', 'Hydration (water)'), 50, 90, 1, pctFmt, hydHint, () => { s.hydBase = s.hyd - blendInfo(s.blend).abs; adjNote = ''; }, '%'); // set by hand: the new base
     s.autoMin ??= 30;
     autoRow = slider('autoMin', L('Autoliza traje', 'Autolyse takes'), 15, 60, 5, (v) => `${v} min`, null, null, 'min');
     autoTog = toggle(L('Autoliza (brašno i voda prije kvasca)', 'Autolyse (flour and water before the yeast)'), false, (v) => { s.auto = v; update(); save(); });
@@ -1689,13 +1700,13 @@ export function doughPanel(opts = {}) {
       const d = KINDS[kind].d;
       for (const g of GOALS[kind] ?? []) for (const k of Object.keys(g.set ?? {})) if (k in d) s[k] = d[k]; // what another goal had set goes back
       delete s.riseManual;
-      if (!goal) { delete s.goal; delete s.mixManual; s.hyd = d.hyd; s.fridge = d.cold; adj = null; autoMix(); adj = null; applyPlan(); build(); save(); return; }
+      if (!goal) { delete s.goal; delete s.mixManual; s.hyd = d.hyd; s.hydBase = d.hyd - blendInfo(d.blend).abs; s.fridge = d.cold; adj = null; autoMix(); adj = null; applyPlan(); build(); save(); return; }
       Object.assign(s, goal.set ?? {});
       if (goal.set && 'cold' in goal.set) s.fridge = goal.set.cold;
       if (goal.set && 'coldH' in goal.set) s.riseManual = true; // e.g. two days in the fridge: the plan keeps it
       s.goal = goal.id; s.mixManual = true;
       s.blend = suggestBlend(kind, have, s, goal).map((b) => ({ ...b }));
-      s.hyd = goalHyd(kind, goal, s.blend);
+      s.hyd = goalHyd(kind, goal, s.blend); s.hydBase = goal.hyd;
       adj = null; adjNote = ''; applyPlan(); build(); save();
     },
     // with these flours too, would the goal's mix be clearly better? (one flour more: one thing to buy)
